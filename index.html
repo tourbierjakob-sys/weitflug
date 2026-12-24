@@ -72,15 +72,15 @@ function mapList(){
 }
 function skinList(){
  SKINS.forEach((x,i)=>{const own=!i||(S.skins||{})[i],on=(S.skin||0)==i,d=document.createElement('div');d.className='row';
-  d.innerHTML=`<i style="width:40px;height:40px;border-radius:50%;background:#${(x[2]||0x8a8f78).toString(16).padStart(6,'0')}"></i><div class="info">${x[0]}<small>${x[3]?'Neue Form':'Lackierung'}</small></div>`;
+  d.innerHTML=`<i style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#${(x[2]||0x8a8f78).toString(16).padStart(6,'0')} 55%,#${(x[4]||x[2]||0x8a8f78).toString(16).padStart(6,'0')} 56%)"></i><div class="info">${x[0]}<small>${x[3]?'Neue Form':'Lackierung'}</small></div>`;
   const b=document.createElement('button');b.style.width='110px';
   b.textContent=on?'Aktiv':own?'Wählen':x[1].toLocaleString('de-DE')+' €';b.disabled=on||(!own&&S.money<x[1]);
   b.onclick=()=>{if(!own){S.money-=x[1];S.skins={...S.skins,[i]:1}}S.skin=i;save();const s=P.scrollTop;shop();P.scrollTop=s};
   d.append(b);$('list').append(d)});
 }
 function shop(){
- mode='shop';p={x:0,y:20,v:0,a:.5,fuel:0};hud();
- P.innerHTML=`<div style="display:flex;gap:8px;padding-top:8px"><button id="t0" style="flex:1">Flugzeug</button><button id="t1" style="flex:1">Maps</button><button id="t2" style="flex:1">Skins</button></div><div class="goal">Ziel: 2000 m<div class="bar"><i style="width:${Math.min(100,S.best/20)}%"></i></div></div><div id="list"></div><div class="go"><button class="big" id="go">Flug starten</button></div>`;
+ mode='shop';space=false;p={x:0,y:20,v:0,a:.5,fuel:0};hud();
+ P.innerHTML=`<div style="display:flex;gap:8px;padding-top:8px"><button id="t0" style="flex:1">Flugzeug</button><button id="t1" style="flex:1">Maps</button><button id="t2" style="flex:1">Skins</button></div><div class="goal">Ziel: 2000 m<div class="bar"><i style="width:${Math.min(100,S.best/20)}%"></i></div></div><div id="list"></div><div class="go"><button class="big" id="go">Flug starten</button><button id="sp" style="width:100%;margin-top:8px">Weltraum: Asteroiden ausweichen · Rekord ${S.bestSpace||0} m</button></div>`;
  $('t'+tab).style.borderColor='#e8a317';[0,1,2].forEach(i=>$('t'+i).onclick=()=>{tab=i;shop()});
  if(tab==1)mapList();else if(tab==2)skinList();else U.forEach(u=>{const k=u[0],n=lv(k),d=document.createElement('div');d.className='row';
   d.innerHTML=svg(IC[k])+`<div class="info">${u[1]}<small>Stufe ${n} / 10.000</small><div class="bar"><i style="width:${n/100}%"></i></div></div>`;
@@ -89,7 +89,7 @@ function shop(){
    b.disabled=!m||S.money<c||(k=='ta'&&!lv('mo'));
    b.onclick=()=>{S.money-=c;S.l[k]=n+m;save();const s=P.scrollTop;shop();P.scrollTop=s};d.append(b)});
   $('list').append(d)});
- $('go').onclick=aim;
+ $('go').onclick=aim;$('sp').onclick=startSpace;
 }
 let ang=.55,ft=0,rail,cart,bands=[],legs=[],dots=[];
 const RL=10;
@@ -106,7 +106,9 @@ function aim(){
 function launch(){
  if(mode!='aim')return;place();mode='fly';ft=0;got=new Set();lastX=p.x;maxH=20;
  in_={up:0,down:0,gas:0};
- document.body.classList.add('flying');P.innerHTML='';
+ flightUI();
+}
+function flightUI(){document.body.classList.add('flying');P.innerHTML='';
  const gas=document.createElement('button');gas.id='gasbtn';gas.textContent=lv('mo')?'GAS':'Kein Motor';gas.disabled=!lv('mo');
  cv.parentElement.appendChild(gas);
  gas.onpointerdown=e=>{e.preventDefault();gas.setPointerCapture(e.pointerId);in_.gas=1};
@@ -122,6 +124,7 @@ onkeydown=e=>{const k=keys[e.key];if(k&&mode=='fly'){in_[k]=1;e.preventDefault()
 onkeyup=e=>{const k=keys[e.key];if(k)in_[k]=0};
 
 function step(dt){
+ if(space)return spaceStep(dt);
  const stall=18*Math.pow(.92,E('fl')),drag=.006*Math.pow(.86,E('ru'));
  if(in_.up)p.a+=1.3*dt;else if(in_.down)p.a-=1.3*dt;else p.a+=(-.08-p.a)*.5*dt;
  if(p.v<stall)p.a-=(1-p.v/stall)*2.2*dt;
@@ -155,6 +158,12 @@ function slab(span,chord,col,par,x,y){const s=new T.Shape(),w=span/2,c=chord/2;
  const m=mesh(new T.ExtrudeGeometry(s,{depth:.1,bevelEnabled:true,bevelSize:.14,bevelThickness:.07,bevelSegments:1}),col,par,x,y,0);m.rotation.x=Math.PI/2;return m}
 // Name,Preis,Farbe,Form
 const SKINS=[['Klassik',0,0],['Feuerrot',2000,0xe8332a],['Ozeanblau',6000,0x1f7ae0],['Dschungel',15000,0x4d7a2a],['Gold',60000,0xf2bc2c],['Kampfjet',180000,0x8e99a6,'jet'],['Raumschiff',600000,0xe9eef5,'ship'],['UFO',2500000,0x9aa8b8,'ufo']];
+SKINS.push(
+['Zitrone',8000,0xffe135,0,0x2b2b2b],['Minze',10000,0x5fe0b0,0,0xffffff],['Zebra',14000,0xf2f2f2,0,0x1c1c1c],['Lava',22000,0x2a1a1a,0,0xff5a14],
+['Bubblegum',28000,0xff7ac0,0,0x7ae0ff],['Ritter',35000,0x1f2f7a,0,0xd8dde6],['Tiger',45000,0xff8a1a,0,0x1c1c1c],['Galaxie',80000,0x3a1a7a,0,0x22e8ff],
+['Rennwagen',100000,0xd01020,0,0xffffff],['Schatten',130000,0x20242c,0,0x555d6b],['Smaragd',160000,0x0f9e62,0,0xf2bc2c],['Stealthjet',250000,0x2b3038,'jet'],
+['Rotjet',350000,0xc81e2a,'jet'],['Goldjet',500000,0xf2bc2c,'jet'],['Shuttle Nacht',800000,0x2a3566,'ship'],['Mars-Rakete',1100000,0xd86a3a,'ship'],
+['Goldrakete',1600000,0xf2bc2c,'ship'],['Alien-UFO',3000000,0x5fd04a,'ufo'],['Pink-UFO',4000000,0xff7ac0,'ufo'],['Gold-UFO',6000000,0xf2bc2c,'ufo']);
 function extras(){
  const n=lv('ban');if(!n)return;const L=2+Math.min(5,E('ban')*.25);
  mesh(box(2.2,.06,.06),0x333333,pl,-4.2,0,0);mesh(box(L,1.3,.08),0xffd23f,pl,-5.3-L/2,0,0);
@@ -181,7 +190,7 @@ function build(){
  const body=sk[2]?sk[2]:G>=5?0xd9b24a:B>=5?0x4a525c:B>=2?0xc3c9d0:0x8a8f78;
  mesh(new T.LatheGeometry([[.01,-3.3],[.4,-3],[.8,-1.4],[1,.3],[.95,1.9],[.65,2.7],[.01,2.85]].map(v=>new T.Vector2(v[0],v[1])),8),body,pl,0,0,0).rotation.z=-Math.PI/2;
  for(let i=0;i<Math.min(3,Math.floor(B));i++)mesh(box(.22,1.56,1.66),0xe8a317,pl,.9-i*.7,0,0);
- const span=5+F*.75,wc=F>=2?0xffd23f:0xd9a86c;
+ const span=5+F*.75,wc=sk[4]||sk[2]||(F>=2?0xffd23f:0xd9a86c);
  slab(span,1.7,wc,pl,.5,-.15);
  if(F>=4){slab(span*.85,1.4,wc,pl,.7,1.9);[-1,1].forEach(s=>[0,1].forEach(j=>mesh(cyl(.08,.08,2),0x6e4424,pl,.2+j*.8,.9,s*span*.3)))}
  if(F>=6)[-1,1].forEach(s=>mesh(box(1.1,1,.18),0xf0433a,pl,.4,.25,s*(span/2),.08));
@@ -242,7 +251,7 @@ function world(n){
  for(let i=0;i<6;i++){const g=group(W),c=i%2?a:b;mesh(ball(3.5),c,g,0,4,0).scale.y=1.2;mesh(cyl(3.56,3.56,1),0xffffff,g,0,4,0);mesh(box(1.5,1.2,1.5),0x8a5a36,g,0,-2,0);g.position.set(0,16+rnd(i)*30,(i%2?1:-1)*(28+rnd(i+3)*25));scroll(g,i*90,540)}
 }
 let coins=[],got=new Set(),lastX=0;
-const coinX=k=>40+k*14,coinY=k=>22+11*Math.sin(k*.45);
+const coinX=k=>40+k*14,coinY=k=>space?100+20*Math.sin(k*.45):22+11*Math.sin(k*.45);
 const coinValue=()=>Math.round(8*(1+.15*lv('ge'))*(1+.1*lv('ban'))*MAPS[S.map||0][2]);
 function collect(){
  for(let k=Math.max(0,Math.floor((lastX-44)/14));k<=Math.ceil((p.x-36)/14);k++){
@@ -253,6 +262,47 @@ function collect(){
 function drawCoins(){
  const first=Math.max(0,Math.floor((p.x-60)/14));
  coins.forEach((m,i)=>{const k=first+i;m.position.set(coinX(k),coinY(k)+1.8,0);m.visible=mode!='shop'&&!got.has(k);m.rotation.y=clock*2.5+i*.4});
+}
+let space=false,was=false,rocks=[],deco=[],stars,seed=1;
+const astY=k=>100+(rnd(k*3.7+seed)*60-30),astR=k=>2+rnd(k*1.9+seed)*2.5,astX=k=>70+k*15;
+function startSpace(){
+ space=true;mode='fly';ft=99;got=new Set();lastX=0;seed=Math.random()*99;in_={up:0,down:0,gas:0};
+ p={x:0,y:100,v:28,a:0,fuel:lv('mo')?2+1.2*E('ta'):0};maxH=100;flightUI();
+}
+function spaceStep(dt){
+ let boost=0;if(in_.gas&&p.fuel>0){boost=18;p.fuel-=dt}
+ p.v=28+Math.min(30,p.x/120)+boost;
+ const d=in_.up-in_.down;p.a=d*.35;p.y=Math.max(68,Math.min(132,p.y+d*30*dt));p.x+=p.v*dt;
+ collect();
+ for(let k=Math.max(0,Math.floor((p.x-80)/15));astX(k)<p.x+8;k++)if(Math.hypot(p.x-astX(k),p.y-astY(k))<astR(k)+1.4)return spaceEnd();
+}
+function spaceEnd(){
+ mode='end';document.body.classList.remove('flying');const gb=$('gasbtn');if(gb)gb.remove();in_={up:0,down:0,gas:0};
+ const d=Math.round(p.x),rec=d>(S.bestSpace||0),m=coinValue()/8,money=Math.round(20+d*.5*m),c=got.size*coinValue();
+ S.money+=money+c;if(rec)S.bestSpace=d;save();hud();
+ P.innerHTML=`<div class="res">${rec?'Neuer Weltraum-Rekord':'Getroffen!'}<h2>${d} m</h2><p>+ ${money+c} €</p><div>${got.size} Münzen: ${c} €</div><br><button class="big" id="ok">Zum Hangar</button></div>`;
+ $('ok').onclick=shop;
+}
+function spaceInit(){
+ const rock=(r,c)=>{const m=mesh(new T.DodecahedronGeometry(r,1),c);m.material.metalness=0;m.material.roughness=1;m.visible=false;return m};
+ for(let i=0;i<24;i++){const m=rock(1,[0x8d7b6c,0x6f6a72,0xa08060][i%3]);[[.7,.3,.4],[-.5,-.6,.5]].forEach(v=>mesh(new T.DodecahedronGeometry(.4),0x5a5058,m,v[0],v[1],v[2]));rocks.push(m)}
+ for(let i=0;i<50;i++)deco.push(rock(.8+rnd(i)*3,0x4a4458));
+ const a=new Float32Array(1800);for(let i=0;i<600;i++){a[i*3]=(rnd(i)-.5)*600;a[i*3+1]=(rnd(i+1000)-.5)*400;a[i*3+2]=-60-rnd(i+2000)*200}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(a,3));
+ stars=new T.Points(g,new T.PointsMaterial({color:0xffffff,size:1.3,fog:false}));sc.add(stars);
+}
+function spaceView(){
+ if(space!==was){was=space;
+  if(space){W.visible=false;sc.background=new T.Color(0x05061a);sc.fog.near=900;sc.fog.far=1200}
+  else{sc.fog.near=90;sc.fog.far=400;world(S.map||0)}}
+ stars.visible=space;
+ if(!space){rocks.concat(deco).forEach(m=>m.visible=false);return}
+ [rail,cart,rec].concat(legs.map(l=>l.m),bands,dots).forEach(o=>o.visible=false);
+ const first=Math.max(0,Math.floor((p.x-100)/15));
+ rocks.forEach((m,i)=>{const k=first+i,r=astR(k);m.visible=true;m.position.set(astX(k),astY(k)+1.8,0);m.scale.set(r,r,r);m.rotation.set(clock*.4+k,clock*.3+k,0)});
+ deco.forEach((m,i)=>{m.visible=true;m.position.set(p.x-90+((i*23-p.x*.6)%220+220)%220,100+(rnd(i+5)-.5)*130,-25-rnd(i+9)*60);m.rotation.y=clock*.2+i});
+ stars.position.set(p.x,100,0);
+ cam.position.set(p.x+20,101,cam.aspect<1?110:65);cam.lookAt(p.x+20,101,0);
 }
 function init(){
  R=new T.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio));R.shadowMap.enabled=true;
@@ -273,6 +323,7 @@ function init(){
   [-.11,.11].forEach(x=>{const r=part(new T.TorusGeometry(.48,.035,8,28),0x9a6f1c);r.rotation.y=Math.PI/2;r.position.x=x;
    const e=part(new T.OctahedronGeometry(.3),0xf0cd70);e.scale.set(.22,1,.8);e.position.x=x});
   coins.push(c)}
+ spaceInit();
  rail=group(null,0,20.8,0);
  [-1.1,1.1].forEach(z=>mesh(box(19,.4,.3),0xb9c0c8,rail,-8.5,0,z));
  for(let i=0;i<11;i++)mesh(box(.5,.2,2.8),0x3a3f46,rail,-17+i*1.7,-.2,0);
@@ -310,7 +361,7 @@ function draw(){
  else{ft+=.016;let k=Math.max(0,Math.min(1,(ft-.25)/.5));k=k*k*(3-2*k);const m=(a,b)=>a+(b-a)*k;cam.position.set(p.x+m(0,cam.aspect<1?-34:-24),y+m(3,cam.aspect<1?10:7.5),m(32,0));cam.lookAt(p.x+m(3,12),y,0)}
  sunball.position.set(p.x+330,cam.position.y+12,-90);
  const fov=55+(fly?Math.min(16,p.v*.14):0);cam.fov+=(fov-cam.fov)*.08;cam.updateProjectionMatrix();
- drawCoins();R.render(sc,cam);
+ spaceView();drawCoins();R.render(sc,cam);
  let h='';
  if(fly){h=`<span>${Math.round(p.x)} m</span><span>Höhe ${Math.round(p.y)} m</span><span style="color:#e6bd55">Münzen ${got.size}</span><span>${Math.round(p.v*3.6)} km/h</span>`;if(lv('mo'))h+=`<span>Tank ${Math.round(100*Math.max(0,p.fuel)/(2+1.2*E('ta')))} %</span>`}
  if(aiming)h=`<span>Kraft ${Math.round(power*100)} %</span><span>Winkel ${Math.round(ang*57.3)}°</span>`;
