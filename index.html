@@ -42,7 +42,7 @@ let S={money:0,best:0,flights:0,l:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem('weitflug'))||{})}catch(e){}
 const save=()=>{try{localStorage.setItem('weitflug',JSON.stringify(S))}catch(e){}};
 const lv=k=>S.l[k]||0,cost=u=>Math.round(u[3]*Math.pow(1.6,lv(u[0])));
-let mode='shop',p={x:0,y:20,v:0,a:.5,fuel:0},power=0,t=0,in_={up:0,down:0,gas:0},earned=0,top=0;
+let mode='shop',p={x:0,y:20,v:0,a:.5,fuel:0},power=0,t=0,in_={up:0,down:0,gas:0},earned=0,maxH=0;
 
 function hud(){$('money').textContent='💰 '+S.money+' €';$('best').textContent='Rekord '+S.best+' m'}
 function shop(){
@@ -66,7 +66,7 @@ function aim(){
 }
 function launch(){
  if(mode!='aim')return;mode='fly';
- p={x:0,y:20,v:(30+7*lv('kat'))*(.6+.4*power),a:.55,fuel:lv('mo')?2+1.2*lv('ta'):0};top=20;
+ p={x:0,y:20,v:(30+7*lv('kat'))*(.6+.4*power),a:.55,fuel:lv('mo')?2+1.2*lv('ta'):0};maxH=20;
  in_={up:0,down:0,gas:0};
  P.innerHTML='<div class="ctl"><button data-k="up">▲ Hoch</button><button data-k="down">▼ Runter</button>'+(lv('mo')?'<button data-k="gas">🔥 Gas</button>':'')+'</div><p>Zu steil kostet Tempo. Kurz abtauchen bringt Schwung. Tastatur: Pfeile und Leertaste.</p>';
  P.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;
@@ -88,7 +88,7 @@ function step(dt){
  p.v=Math.max(4,p.v+(thrust-9.8*Math.sin(p.a)-drag*p.v*p.v)*dt);
  const sink=5*Math.pow(.83,lv('fl'));
  p.x+=p.v*Math.cos(p.a)*dt;p.y+=(p.v*Math.sin(p.a)-sink)*dt;
- top=Math.max(top,p.y);
+ maxH=Math.max(maxH,p.y);
  if(p.y<=0){p.y=0;end()}
 }
 function end(){
@@ -96,7 +96,7 @@ function end(){
  earned=Math.round(20+d*.5*(1+.25*lv('ge')));
  const goal=d>=2000&&S.best<2000;
  S.money+=earned;S.best=Math.max(S.best,d);S.flights++;save();hud();
- P.innerHTML=`<h2 style="margin:0">${d} m ${rec?'– neuer Rekord!':''}</h2><p>Höchste Höhe ${Math.round(top)} m. Verdient: <b>${earned} €</b>${goal?'<br><b>🏆 Ziel erreicht: 2000 m!</b>':''}<br>Flug Nr. ${S.flights}. Ziel: 2000 m.</p><button class="big" id="ok">Zur Werkstatt</button>`;
+ P.innerHTML=`<h2 style="margin:0">${d} m ${rec?'– neuer Rekord!':''}</h2><p>Höchste Höhe ${Math.round(maxH)} m. Verdient: <b>${earned} €</b>${goal?'<br><b>🏆 Ziel erreicht: 2000 m!</b>':''}<br>Flug Nr. ${S.flights}. Ziel: 2000 m.</p><button class="big" id="ok">Zur Werkstatt</button>`;
  $('ok').onclick=shop;
 }
 function draw(){
