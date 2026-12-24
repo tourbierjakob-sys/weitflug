@@ -449,7 +449,7 @@ function banner(title,sub){
  const d=document.createElement('div');d.className='zone';d.innerHTML=`<small>${sub}</small>${title}`;cv.parentElement.appendChild(d);setTimeout(()=>d.remove(),2200);
 }
 function events(){
- const z=mode=='fly'||mode=='end'?Math.floor(Math.max(0,p.x)/400):0,n=((S.map||0)+z)%MAPS.length;
+ const z=0,n=((S.map||0)+z)%MAPS.length;
  if(n!==curW){world(n);if(mode=='fly'){const f=document.createElement('div');f.className='flash';cv.parentElement.appendChild(f);setTimeout(()=>f.remove(),700);banner(MAPS[n][0],'ZONE '+(z+1));tone(440,880,.35,'triangle',.2)}}
  if(got.size>lastCoins)tone(990,1500,.12,'sine',.2);lastCoins=got.size;
  if(mode!==lastMode){if(mode=='fly')tone(150,700,.5,'sawtooth',.15);if(mode=='end')tone(220,50,.4,'square',.2);lastMode=mode}
@@ -457,7 +457,7 @@ function events(){
 }
 function title(){
  const d=document.createElement('div');d.id='title';
- d.innerHTML='<h1>WEITFLUG</h1><p>Starten · Sammeln · Ausbauen</p><button class="big" style="width:220px">SPIELEN</button><p style="font-size:12px">Alle 400 m wartet eine neue Zone</p>';
+ d.innerHTML='<h1>WEITFLUG</h1><p>Starten · Sammeln · Ausbauen</p><button class="big" style="width:220px">SPIELEN</button>';
  d.onclick=()=>{audio();d.remove()};document.body.appendChild(d);
  const m=document.createElement('button');m.id='mute';const show=()=>m.textContent=S.mute?'Ton aus':'Ton an';show();
  m.onclick=()=>{S.mute=!S.mute;save();show();audio()};document.querySelector('header').insertBefore(m,$('best'));
