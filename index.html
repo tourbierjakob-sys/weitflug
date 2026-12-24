@@ -23,7 +23,7 @@ button:disabled{opacity:.35}
 .row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #2a323d}
 .row svg{width:26px;height:26px;flex:none;fill:none;stroke:#e8a317;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
 .row div.info{flex:1}.row small{display:block;color:#8d99a8;font-size:12px}
-.row button{width:74px;padding:6px 2px;font-size:12px}
+.row{gap:8px}.row button{width:60px;padding:6px 1px;font-size:11px}
 .go{position:sticky;bottom:0;padding:10px 0 4px;background:#12161c}
 .res{text-align:center;padding-top:14px}.res h2{font-size:42px;font-weight:300;margin:4px}.res p{font-size:18px;color:#e8a317}
 #hud{display:flex;flex-wrap:wrap;gap:6px;right:10px;font-weight:600}
@@ -83,8 +83,8 @@ function shop(){
  P.innerHTML=`<div style="display:flex;gap:8px;padding-top:8px"><button id="t0" style="flex:1">Flugzeug</button><button id="t1" style="flex:1">Maps</button><button id="t2" style="flex:1">Skins</button></div><div class="goal">Ziel: 2000 m<div class="bar"><i style="width:${Math.min(100,S.best/20)}%"></i></div></div><div id="list"></div><div class="go"><button class="big" id="go">Flug starten</button></div>`;
  $('t'+tab).style.borderColor='#e8a317';[0,1,2].forEach(i=>$('t'+i).onclick=()=>{tab=i;shop()});
  if(tab==1)mapList();else if(tab==2)skinList();else U.forEach(u=>{const k=u[0],n=lv(k),d=document.createElement('div');d.className='row';
-  d.innerHTML=svg(IC[k])+`<div class="info">${u[1]}<small>Stufe ${n} / 1000</small><div class="bar"><i style="width:${n/10}%"></i></div></div>`;
-  [1,10].forEach(q=>{const m=Math.min(q,1000-n);let c=0;for(let i=0;i<m;i++)c+=Math.round(u[3]*Math.pow(1+(n+i)*.25,1.2));
+  d.innerHTML=svg(IC[k])+`<div class="info">${u[1]}<small>Stufe ${n} / 10.000</small><div class="bar"><i style="width:${n/100}%"></i></div></div>`;
+  [1,10,100].forEach(q=>{const m=Math.min(q,10000-n);let c=0;for(let i=0;i<m;i++)c+=Math.round(u[3]*Math.pow(1+(n+i)*.25,1.2));
    const b=document.createElement('button');b.innerHTML=m?`+${m}<br>${c} €`:'Max';
    b.disabled=!m||S.money<c||(k=='ta'&&!lv('mo'));
    b.onclick=()=>{S.money-=c;S.l[k]=n+m;save();const s=P.scrollTop;shop();P.scrollTop=s};d.append(b)});
