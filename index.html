@@ -80,7 +80,7 @@ function skinList(){
 }
 function shop(){
  mode='shop';space=false;p={x:0,y:20,v:0,a:.5,fuel:0};hud();
- P.innerHTML=`<div style="display:flex;gap:8px;padding-top:8px"><button id="t0" style="flex:1">Flugzeug</button><button id="t1" style="flex:1">Maps</button><button id="t2" style="flex:1">Skins</button></div><div class="goal">Ziel: 2000 m<div class="bar"><i style="width:${Math.min(100,S.best/20)}%"></i></div></div><div id="list"></div><div class="go"><button class="big" id="go">Flug starten</button><button id="sp" style="width:100%;margin-top:8px">Weltraum: Asteroiden ausweichen · Rekord ${S.bestSpace||0} m</button></div>`;
+ P.innerHTML=`<div style="display:flex;gap:8px;padding-top:8px"><button id="t0" style="flex:1">Flugzeug</button><button id="t1" style="flex:1">Maps</button><button id="t2" style="flex:1">Skins</button></div><div class="goal">Ziel: 2000 m<div class="bar"><i style="width:${Math.min(100,S.best/20)}%"></i></div></div><div id="list"></div><div class="go"><button class="big" id="go">Flug starten</button></div>`;
  $('t'+tab).style.borderColor='#e8a317';[0,1,2].forEach(i=>$('t'+i).onclick=()=>{tab=i;shop()});
  if(tab==1)mapList();else if(tab==2)skinList();else U.forEach(u=>{const k=u[0],n=lv(k),d=document.createElement('div');d.className='row';
   d.innerHTML=svg(IC[k])+`<div class="info">${u[1]}<small>Stufe ${n} / 10.000</small><div class="bar"><i style="width:${n/100}%"></i></div></div>`;
@@ -89,7 +89,7 @@ function shop(){
    b.disabled=!m||S.money<c||(k=='ta'&&!lv('mo'));
    b.onclick=()=>{S.money-=c;S.l[k]=n+m;save();const s=P.scrollTop;shop();P.scrollTop=s};d.append(b)});
   $('list').append(d)});
- $('go').onclick=aim;$('sp').onclick=startSpace;
+ $('go').onclick=aim;
 }
 let ang=.55,ft=0,rail,cart,bands=[],legs=[],dots=[];
 const RL=10;
@@ -169,19 +169,64 @@ function extras(){
  mesh(box(2.2,.06,.06),0x333333,pl,-4.2,0,0);mesh(box(L,1.3,.08),0xffd23f,pl,-5.3-L/2,0,0);
  for(let i=0;i<3;i++)mesh(box(L*.18,.5,.14),0xe0321c,pl,-5.3-L*(.2+i*.3),0,0);
 }
+let flaps=[],fxc=0,grow=1,rx;
+const lit=(geo,c,par,x,y,z)=>{const m=mesh(geo,c,par,x,y,z);m.material.emissive.setHex(c);return m};
+function fire(x,y,z,s,c){const f=mesh(new T.ConeGeometry(.5*s,3*s,10),c||0xff8a1a,pl,x-1.5*s,y,z);f.material.emissive.setHex(c||0xff6a00);f.rotation.z=Math.PI/2;flames.push(f)}
+function wing(s,col,x,y,len){const g=group(pl,x,y,s*.6);mesh(box(1.8,.14,len),col,g,0,0,s*len/2);mesh(box(1,.12,len*.5),col,g,-1,0,s*len*.35);flaps.push({g,s})}
 function special(t,col){
- const jet=(x,y,z)=>mesh(cyl(.45,.6,1),0x3a414c,pl,x,y,z).rotation.z=Math.PI/2;
- const light=(c,x,y,z,r)=>{const m=mesh(ball(r),c,pl,x,y,z);m.material.emissive.setHex(c)};
- if(t=='jet'){mesh(cyl(.75,.9,5),col,pl).rotation.z=-Math.PI/2;mesh(cone(.75,2.2),col,pl,3.6,0,0).rotation.z=-Math.PI/2;
-  slab(7,2,col,pl,-.6,-.1);slab(3.4,1,col,pl,-2.7,0);[-.6,.6].forEach(z=>{mesh(box(1.2,1.6,.12),col,pl,-2.3,1,z).rotation.z=.5;jet(-2.8,0,z*.7)});light(0x66ddff,1.2,.75,0,.55)}
- if(t=='ship'){mesh(cyl(1.1,1.1,4),col,pl).rotation.z=-Math.PI/2;mesh(cone(1.1,2),0xe0321c,pl,3,0,0).rotation.z=-Math.PI/2;
-  [0,1,2,3].forEach(i=>{const g=group(pl,-1.6,0,0);g.rotation.x=i*Math.PI/2+.78;mesh(box(1.6,1.8,.18),0xe0321c,g,-.3,1.5,0).rotation.z=.5});
-  [-.55,.55].forEach(z=>light(0x66ddff,.7,.3,z*1.9,.38));jet(-2.4,0,0);light(0xff9a2a,-2.95,0,0,.4)}
- if(t=='ufo'){mesh(cyl(1.4,3.6,.6),col,pl);mesh(cyl(3.6,1.6,.7),0x68768a,pl,0,-.65,0);light(0x7affc8,0,.6,0,1.3);
-  for(let i=0;i<8;i++){const a=i*Math.PI/4;light(i%2?0xff4ad0:0xffe23a,Math.cos(a)*3.3,-.25,Math.sin(a)*3.3,.25)}}
+ const F=Math.min(10,E('fl')),M=lv('mo')?Math.min(6,Math.ceil(E('mo')/3)):0,N=Math.min(5,Math.ceil(E('ta')/4)),B=Math.min(4,Math.floor(E('ru')/3)),dark=0x3a414c;
+ const tube=(r,l,c,x=0,y=0,z=0,r2)=>{const m=mesh(cyl(r2===undefined?r:r2,r,l),c,pl,x,y,z);m.rotation.z=-Math.PI/2;return m};
+ const sph=(r,c,x,y,z)=>mesh(new T.SphereGeometry(r,14,10),c,pl,x,y,z);
+ if(t=='jet'){tube(.9,5,col,0,0,0,.75);tube(.75,2.2,col,3.6,0,0,.02);slab(6+F*.8,2,col,pl,-.6,-.1);slab(3.4,1,col,pl,-2.7,0);
+  [-.6,.6].forEach(z=>{mesh(box(1.2,1.6,.12),col,pl,-2.3,1,z).rotation.z=.5;tube(.5,1,dark,-2.8,0,z*.7);fire(-3.3,0,z*.7,.6+M*.12)});
+  lit(new T.SphereGeometry(.55,12,8),0x66ddff,pl,1.2,.75,0);
+  for(let i=0;i<F/3;i++)[-1,1].forEach(s=>{tube(.14,1.8,0xffffff,-.4,-.4,s*(1.6+i*.8));tube(.14,.4,0xe0321c,.7,-.4,s*(1.6+i*.8),.01)})}
+ if(t=='ship'){tube(1.1,4,col);tube(1.1,2,0xe0321c,3,0,0,.02);
+  [0,1,2,3].forEach(i=>{const g=group(pl,-1.6,0,0);g.rotation.x=i*Math.PI/2+.78;mesh(box(1.6,1.4+F*.12,.18),0xe0321c,g,-.3,1.5,0).rotation.z=.5});
+  tube(.6,1,dark,-2.4);fire(-2.9,0,0,.9+M*.18);
+  for(let i=0;i<Math.ceil(M/2);i++)[-1,1].forEach(s=>{const z=s*(1.5+i*.8);tube(.38,2.6,col,-1,0,z);tube(.38,.7,0xe0321c,.65,0,z,.02);fire(-2.3,0,z,.6)});
+  for(let i=0;i<2+B;i++)[-1,1].forEach(s=>lit(new T.SphereGeometry(.28,10,8),0x66ddff,pl,1.5-i*.7,.2,s*1.02))}
+ if(t=='ufo'){fxc=0x3dff5a;const r=3+F*.2;mesh(cyl(1.4,r,.6),col,pl);mesh(cyl(r,1.6,.7),0x68768a,pl,0,-.65,0);lit(new T.SphereGeometry(1.3,16,10),0x2a9a78,pl,0,.6,0);
+  for(let i=0;i<8+B*4;i++){const a=i*6.283/(8+B*4);lit(new T.SphereGeometry(.22,8,6),i%2?0xff4ad0:0xffe23a,pl,Math.cos(a)*r*.93,-.25,Math.sin(a)*r*.93)}
+  for(let i=0;i<M;i++)lit(cyl(.35,.5,.4),0x3dff5a,pl,Math.cos(i)*1.4,-1.1,Math.sin(i)*1.4)}
+ if(t=='paper'){[-1,1].forEach(s=>{const g=group(pl,0,0,0);g.rotation.x=s*.18;const w=mesh(new T.ConeGeometry(2+F*.15,7,3),col,g,0,0,s*.9);w.rotation.z=-Math.PI/2;w.scale.set(1,1,.1)});mesh(box(5,1,.1),0xdfe6f0,pl,-.5,-.5,0);fxc=M?0xbfe8ff:0}
+ if(t=='sled'){fxc=0xffe27a;mesh(box(4,1.2,2),col,pl);mesh(box(1,1.4,2),col,pl,2.2,.5,0);[-1,1].forEach(s=>{mesh(box(5.4,.18,.2),0xf2bc2c,pl,.2,-1.2,s);mesh(box(.15,.7,.15),0xf2bc2c,pl,0,-.8,s)});
+  sph(.7,col,0,1.2,0);sph(.45,0xffcf9e,0,2.1,0);sph(.35,0xffffff,.3,1.85,0);mesh(cone(.45,.9),col,pl,-.1,2.7,0);
+  for(let i=0;i<=Math.min(3,M);i++){const x=4.2+i*2.2;mesh(box(1.4,.7,.6),0x9a6a3a,pl,x,0,0);sph(.4,0x9a6a3a,x+.8,.6,0);lit(new T.SphereGeometry(.14,8,6),0xff2a2a,pl,x+1.2,.6,0)}
+  for(let i=0;i<N;i++)mesh(box(.8,.8,.8),[0x2f7df6,0x3fbf6a,0xffd23f][i%3],pl,-1.6+i*.1,1+i*.7,0)}
+ if(t=='bee'){fxc=M?0xffe23a:0;sph(1.5,col,0,0,0).scale.set(1.5,1,1);[-1,.2].forEach(x=>tube(1.45,.45,0x1c1c1c,x));sph(1,0x1c1c1c,2.4,.2,0);[-.45,.45].forEach(z=>sph(.3,0xffffff,3.2,.5,z));mesh(cone(.3,1.2),0x1c1c1c,pl,-2.8,0,0).rotation.z=Math.PI/2;
+  [-1,1].forEach(s=>wing(s,0xdff6ff,0,1.2,2.6+F*.3))}
+ if(t=='rug'){fxc=0x55f0ff;mesh(box(5+F*.3,.18,3+F*.2),col,pl);mesh(box(3.6,.2,1.8),0xf2bc2c,pl);mesh(box(1.8,.22,.8),0x1f7ae0,pl);
+  for(let i=0;i<=N;i++){const x=1.5-i*.9;mesh(box(.6,1,.8),[0x6a3ad0,0x3fbf6a,0xe8332a][i%3],pl,x,.7,0);sph(.4,0xffcf9e,x,1.55,0);sph(.45,0xffffff,x,1.85,0)}}
+ if(t=='broom'){fxc=0xc05aff;tube(.16,6,col);mesh(cone(.9+M*.1,2.4),0xd9a83a,pl,-3.6,0,0).rotation.z=-Math.PI/2;mesh(cone(.8,1.8),0x2a1a4a,pl,0,1,0);sph(.45,0x8fd06a,0,2.2,0);mesh(cone(.8,1.6),0x1c1030,pl,0,3.2,0);mesh(cyl(1,1,.12),0x1c1030,pl,0,2.5,0);
+  for(let i=0;i<N;i++){sph(.45,0x1c1c1c,-1.3-i*.8,.5,0);mesh(cone(.18,.4),0x1c1c1c,pl,-1.3-i*.8,1,0)}}
+ if(t=='drake'||t=='phoenix'){const bird=t=='phoenix',c2=bird?0xffd23a:0xd8c070;fxc=bird?0xff7a1a:0;sph(1.3,col,0,0,0).scale.set(1.9,1,1);
+  tube(.6,1.8,col,2.6,.7,0).rotation.z=-.9;sph(.8,col,3.4,1.6,0);mesh(cone(.45,1.2),c2,pl,4.4,1.5,0).rotation.z=-Math.PI/2;[-.4,.4].forEach(z=>{lit(new T.SphereGeometry(.18,8,6),0xfff04a,pl,3.9,1.9,z);mesh(cone(.18,1),c2,pl,3,2.5,z).rotation.z=.6});
+  for(let i=0;i<5+B;i++)sph(.8-i*.08,i%2?c2:col,-2.6-i*.8,-i*.08,0);
+  [-1,1].forEach(s=>wing(s,bird?0xff3a1a:col,0,.5,3.4+F*.5));fire(5,1.3,0,.0001);flames.pop();if(M){const f=mesh(cone(.6+M*.1,3+M*.4),0xff8a1a,pl,6.6+M*.2,1.4,0);f.material.emissive.setHex(0xff6a00);f.rotation.z=Math.PI/2;flames.push(f)}}
+ if(t=='shark'){fxc=M?0x9fe0ff:0;sph(1.4,col,0,0,0).scale.set(2.4,1,1);sph(1.25,0xffffff,.3,-.35,0).scale.set(2.3,.8,.95);mesh(cone(.8,1.8),col,pl,-.3,1.7,0).rotation.z=.5;mesh(cone(.9,2.4),col,pl,-3.7,.7,0).rotation.z=.8;
+  [-.8,.8].forEach(z=>sph(.25,0x111111,2.4,.4,z));for(let i=0;i<5;i++)mesh(cone(.13,.35),0xffffff,pl,2.9-i*.3,-.45,.75).rotation.x=3.14;slab(5+F*.6,1.2,col,pl,.3,-.5);for(let i=0;i<Math.ceil(M/2);i++)[-1,1].forEach(s=>fire(-1,-.7,s*(1.5+i*.6),.5))}
  prop=group(pl);scarf=group(pl);
 }
-function build(){
+SKINS.push(['Papierflieger',3000,0xffffff,'paper'],['Santas Schlitten',50000,0xc8202a,'sled'],['Biene',90000,0xffd21a,'bee'],['Fliegender Teppich',220000,0xb02a5a,'rug'],['Hexenbesen',450000,0x8a5a36,'broom'],['Hai',900000,0x6a7f99,'shark'],['Drache',2000000,0x2f9e4a,'drake'],['Phönix',5000000,0xff6a1a,'phoenix']);
+function finish(){
+ const total=['kat','fl','ru','mo','ta','ge','ban'].reduce((s,k)=>s+lv(k),0),sk=SKINS[S.skin||0];
+ grow=1+Math.min(1.5,Math.log2(1+total/25)*.22);
+ const C=Math.min(10,Math.floor(Math.log2(1+total/12)*1.5));
+ if(!sk[3]&&C){const L=C*1.1;
+  pl.children.forEach(o=>{if(o.position.x<-1.5)o.position.x-=L});
+  mesh(cyl(1.08,1.08,L+1),0xf2f4f8,pl,-1.3-L/2,0,0).rotation.z=Math.PI/2;
+  for(let i=0;i<C;i++)[-1,1].forEach(s=>{const x=-1.5-i*1.1;mesh(box(.75,.65,.1),0x7fd0ff,pl,x,.2,s*1.05);mesh(new T.SphereGeometry(.22,8,6),[0xffcf9e,0xc68a5a,0x8a5a3a][(i+s+3)%3],pl,x,.14,s*1.13);mesh(box(.36,.22,.12),[0xe8332a,0x2f7df6,0x3fbf6a][i%3],pl,x,-.08,s*1.13)});
+  for(let i=0;i<Math.min(3,Math.floor(C/3));i++)[-1,1].forEach(s=>mesh(cyl(.45,.55,1.8),0x8b949e,pl,.8,-.6,s*(2+i*1.4)).rotation.z=Math.PI/2)}
+ pl.scale.set(grow,grow,grow);
+ if(rx)rail.remove(rx);rx=group(rail);
+ const K=lv('kat')?Math.min(6,Math.ceil(E('kat')/4)):0;
+ for(let i=0;i<K;i++){const x=-2-i*2.8;[-2,2].forEach(z=>{mesh(box(.5,1.4+K*.25,.5),0x59616b,rx,x,.3,z);lit(new T.SphereGeometry(.3+K*.04,10,8),[0x3dff5a,0xffd23f,0xff8a1a,0xff3a3a,0x4ab8ff,0xd05aff][K-1],rx,x,1.2+K*.15,z)})}
+ if(K>=2)[-2.3,2.3].forEach(z=>mesh(box(17,.25,.25),0xf2bc2c,rx,-8.5,-.5,z));
+ if(K>=4)for(let i=0;i<K-2;i++){const r=mesh(new T.TorusGeometry(3.2*grow,.2+K*.03,8,28),0x4ab8ff,rx,3-i*4,2,0);r.rotation.y=Math.PI/2;r.material.emissive.setHex(K>=6?0xd05aff:0x1a5a9a)}
+}
+function build(){flaps=[];fxc=0;flames=[];buildCore();finish()}
+function buildCore(){
  if(pl)sc.remove(pl);pl=group();flames=[];
  const F=Math.min(10,E('fl')),B=E('ru'),M=Math.ceil(E('mo')),K=Math.min(10,E('kat')),N=Math.ceil(E('ta')),G=E('ge');
  const ball=r=>new T.SphereGeometry(r,8,6),cyl=(a,b,h)=>new T.CylinderGeometry(a,b,h,8),cone=(r,h)=>new T.ConeGeometry(r,h,8);
@@ -323,8 +368,7 @@ function init(){
   [-.11,.11].forEach(x=>{const r=part(new T.TorusGeometry(.48,.035,8,28),0x9a6f1c);r.rotation.y=Math.PI/2;r.position.x=x;
    const e=part(new T.OctahedronGeometry(.3),0xf0cd70);e.scale.set(.22,1,.8);e.position.x=x});
   coins.push(c)}
- spaceInit();
- rail=group(null,0,20.8,0);
+  rail=group(null,0,20.8,0);
  [-1.1,1.1].forEach(z=>mesh(box(19,.4,.3),0xb9c0c8,rail,-8.5,0,z));
  for(let i=0;i<11;i++)mesh(box(.5,.2,2.8),0x3a3f46,rail,-17+i*1.7,-.2,0);
  [-1.5,1.5].forEach(z=>{mesh(box(.6,2,.6),0xe0321c,rail,1,.4,z);bands.push(mesh(box(1,.15,.15),0xffc21a,null,0,0,z))});
@@ -347,7 +391,8 @@ function draw(){
  pl.position.set(p.x,y,0);pl.rotation.z=a;pl.rotation.x=fly?Math.sin(clock*2)*.06+(in_.up-in_.down)*.18:0;
  if(boost)prop.rotation.x+=.9;else if(!lv('mo'))prop.rotation.x+=fly?.3:0;scarf.rotation.z=Math.sin(clock*14)*.2;
  flames.forEach(f=>{f.visible=!!boost;f.scale.y=.7+Math.random()*.6});
- if(0){const q=puffs[pi++%puffs.length];q.t=boost?1:.45;q.m.position.set(p.x-4*Math.cos(a),y-4*Math.sin(a),0)}
+ if(fly&&fxc){const q=puffs[pi++%puffs.length];q.t=boost?1:.5;q.m.material.color.setHex(fxc);q.m.material.emissive.setHex(fxc);q.m.position.set(p.x-4*grow*Math.cos(a),y-4*grow*Math.sin(a)+Math.sin(pi)*.4,Math.cos(pi*2)*.6)}
+ flaps.forEach(w=>w.g.rotation.x=-w.s*(.15+Math.sin(clock*(boost?18:9))*.45));
  puffs.forEach(q=>{q.t-=.025;q.m.visible=q.t>0&&mode!='shop';const k=.2+(1-q.t)*1.3;q.m.scale.set(k,k,k)});
  const aiming=mode=='aim';
  rail.rotation.z=mode=='shop'?0:ang;rail.visible=true;
@@ -356,12 +401,12 @@ function draw(){
  bands.forEach(b=>{b.visible=aiming;const x1=Math.cos(ang),y1=20.8+Math.sin(ang),dx=x1-cx,dy=y1-cy;b.position.x=(x1+cx)/2;b.position.y=(y1+cy)/2;b.scale.x=Math.hypot(dx,dy);b.rotation.z=Math.atan2(dy,dx)});
  dots.forEach(d=>d.visible=false);
  if(aiming&&power>.15){const keep=p;p={...keep};for(let i=0;i<22;i++){for(let j=0;j<4;j++)if(p.y>3)step(1/30);dots[i].position.set(p.x,p.y+1.8,0);dots[i].visible=p.x>1}p=keep}
- if(mode=='shop'){const o=clock*.5;cam.position.set(Math.cos(o)*13,y+4,Math.sin(o)*13);cam.lookAt(0,y,0)}
+ if(mode=='shop'){const o=clock*.5;cam.position.set(Math.cos(o)*(9+9*grow),y+4*grow,Math.sin(o)*(9+9*grow));cam.lookAt(0,y,0)}
  else if(aiming){cam.position.set(2,27,40);cam.lookAt(6,22,0)}
- else{ft+=.016;let k=Math.max(0,Math.min(1,(ft-.25)/.5));k=k*k*(3-2*k);const m=(a,b)=>a+(b-a)*k;cam.position.set(p.x+m(0,cam.aspect<1?-34:-24),y+m(3,cam.aspect<1?10:7.5),m(32,0));cam.lookAt(p.x+m(3,12),y,0)}
+ else{ft+=.016;let k=Math.max(0,Math.min(1,(ft-.25)/.5));k=k*k*(3-2*k);const m=(a,b)=>a+(b-a)*k;cam.position.set(p.x+m(0,(cam.aspect<1?-34:-24)*Math.sqrt(grow)),y+m(3,cam.aspect<1?10:7.5),m(32,0));cam.lookAt(p.x+m(3,12),y,0)}
  sunball.position.set(p.x+330,cam.position.y+12,-90);
  const fov=55+(fly?Math.min(16,p.v*.14):0);cam.fov+=(fov-cam.fov)*.08;cam.updateProjectionMatrix();
- spaceView();drawCoins();R.render(sc,cam);
+ drawCoins();R.render(sc,cam);
  let h='';
  if(fly){h=`<span>${Math.round(p.x)} m</span><span>Höhe ${Math.round(p.y)} m</span><span style="color:#e6bd55">Münzen ${got.size}</span><span>${Math.round(p.v*3.6)} km/h</span>`;if(lv('mo'))h+=`<span>Tank ${Math.round(100*Math.max(0,p.fuel)/(2+1.2*E('ta')))} %</span>`}
  if(aiming)h=`<span>Kraft ${Math.round(power*100)} %</span><span>Winkel ${Math.round(ang*57.3)}°</span>`;
