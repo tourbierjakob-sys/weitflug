@@ -100,61 +100,91 @@ function end(){
  P.innerHTML=`<h2 style="margin:0">${d} m ${rec?'– neuer Rekord!':''}</h2><p>Höchste Höhe ${Math.round(maxH)} m. Verdient: <b>${earned} €</b>${goal?'<br><b>🏆 Ziel erreicht: 2000 m!</b>':''}<br>Flug Nr. ${S.flights}. Ziel: 2000 m.</p><button class="big" id="ok">Zur Werkstatt</button>`;
  $('ok').onclick=shop;
 }
-const T=window.THREE;let R,sc,cam,pl,prop,wing,motor,flame,shadow,flag,puffs=[],pi=0,loop3=[],clock=0;
+const T=window.THREE;let R,sc,cam,pl,prop,flames=[],sun,ground,rec,scarf,sig='',puffs=[],pi=0,move=[],clock=0,grd;
 const rnd=i=>{const v=Math.sin(i*127.1)*43758.5;return v-Math.floor(v)};
-function mesh(geo,col,parent,x=0,y=0,z=0){const m=new T.Mesh(geo,new T.MeshLambertMaterial({color:col,flatShading:true}));m.position.set(x,y,z);(parent||sc).add(m);return m}
-const box=(a,b,c)=>new T.BoxGeometry(a,b,c),ball=r=>new T.SphereGeometry(r,14,10),cone=(r,h,n)=>new T.ConeGeometry(r,h,n||8);
-function scroll(obj,x,span){sc.add(obj);loop3.push({o:obj,x,span})}
+function mesh(geo,col,par,x=0,y=0,z=0,line){const m=new T.Mesh(geo,new T.MeshToonMaterial({color:col,gradientMap:grd}));m.position.set(x,y,z);m.castShadow=true;(par||sc).add(m);
+ if(line){const o=new T.Mesh(geo,new T.MeshBasicMaterial({color:0x14202e,side:T.BackSide}));o.scale.set(1+line,1+line,1+line);m.add(o)}return m}
+const box=(a,b,c)=>new T.BoxGeometry(a,b,c),ball=r=>new T.SphereGeometry(r,18,14),cyl=(a,b,h,n)=>new T.CylinderGeometry(a,b,h,n||16),cone=(r,h,n)=>new T.ConeGeometry(r,h,n||10);
+function group(par,x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);(par||sc).add(g);return g}
+const scroll=(o,x,span)=>move.push({o,x,span});
+function slab(span,chord,col,par,x,y){const s=new T.Shape(),w=span/2,c=chord/2;
+ s.moveTo(-c,-w+c);s.quadraticCurveTo(-c,-w,0,-w);s.quadraticCurveTo(c,-w,c,-w+c);s.lineTo(c,w-c);s.quadraticCurveTo(c,w,0,w);s.quadraticCurveTo(-c,w,-c,w-c);
+ const m=mesh(new T.ExtrudeGeometry(s,{depth:.12,bevelEnabled:true,bevelSize:.08,bevelThickness:.08,bevelSegments:2}),col,par,x,y,0,.04);m.rotation.x=Math.PI/2;return m}
+function build(){
+ if(pl)sc.remove(pl);pl=group();flames=[];
+ const F=lv('fl'),B=lv('ru'),M=lv('mo'),K=lv('kat'),N=lv('ta'),G=lv('ge');
+ const body=G>=5?0xffc61a:B>=5?0x2f7df6:B>=2?0xf0433a:0xb98552;
+ const pts=[[.01,-3.3],[.3,-3],[.65,-1.6],[.95,0],[1,1.2],[.85,2.3],[.6,2.7],[.01,2.75]].map(v=>new T.Vector2(v[0],v[1]));
+ mesh(new T.LatheGeometry(pts,24),body,pl,0,0,0,.05).rotation.z=-Math.PI/2;
+ for(let i=0;i<Math.min(3,B);i++)mesh(cyl(1.02-i*.14,1.02-i*.14,.22,24),0xffffff,pl,.6-i*.85,0,0).rotation.z=Math.PI/2;
+ const span=5+F*.75,wc=F>=2?0xffd23f:0xd9a86c;
+ slab(span,1.7,wc,pl,.5,-.15);
+ if(F>=4){slab(span*.85,1.4,wc,pl,.7,1.9);[-1,1].forEach(s=>[0,1].forEach(j=>mesh(cyl(.08,.08,2),0x6e4424,pl,.2+j*.8,.9,s*span*.3)))}
+ if(F>=6)[-1,1].forEach(s=>mesh(box(1.1,1,.18),0xf0433a,pl,.4,.25,s*(span/2),.08));
+ slab(2.8,.9,wc,pl,-2.6,.2);
+ mesh(box(1,1.6,.18),body,pl,-2.7,1,0,.08).rotation.z=.4;
+ mesh(ball(.55),0xffcf9e,pl,.1,1.15,0,.06);mesh(ball(.58),0x6b3f22,pl,0,1.3,0).scale.set(1,.7,1);
+ [-.22,.22].forEach(z=>mesh(ball(.17),0x9fe6ff,pl,.55,1.22,z,.2));
+ scarf=mesh(box(1.5,.18,.35),0xe8263b,pl,-1,.95,0,.08);
+ mesh(cyl(.72,.72,.25),0x6e4424,pl,.1,.75,0);
+ [-1,1].forEach(s=>{mesh(box(.14,1.1,.14),0x444b55,pl,1,-1,s*.75);const w=mesh(cyl(.42,.42,.3),0x222831,pl,1,-1.55,s*.85,.08);w.rotation.x=Math.PI/2;mesh(ball(.16),0xdddddd,pl,1,-1.55,s*1.02)});
+ if(M){mesh(cyl(.8,.88,.9),0x8b949e,pl,2.6,0,0,.06).rotation.z=Math.PI/2;
+  for(let i=0;i<Math.min(8,M+1);i++){const a=i*Math.PI/4;mesh(cyl(.15,.15,.55),0x4b535e,pl,2.55,Math.cos(a)*.95,Math.sin(a)*.95,.12).rotation.x=a}
+  [-1,1].forEach(s=>{for(let i=0;i<(M>=4?2:1);i++){mesh(cyl(.17,.2,1.8),0xc9d1da,pl,1.4,-.35+i*.45,s*(1+i*.02),.1).rotation.z=Math.PI/2}
+   const f=mesh(cone(.28,1.6),0xffa01a,pl,-.3,-.35,s);f.rotation.z=Math.PI/2;flames.push(f)})}
+ if(M>=6){mesh(cyl(.45,.65,1),0x59636e,pl,-3.3,0,0,.06).rotation.z=Math.PI/2;const f=mesh(cone(.55,3),0x56c8ff,pl,-5.3,0,0);f.rotation.z=Math.PI/2;flames.push(f)}
+ for(let i=0;i<(N?(N>=4?2:1):0);i++)[-1,1].forEach(s=>{const z=s*(1.7+i*1.1),r=.3+Math.min(N,6)*.03;mesh(cyl(r,r,1.6),0x3fbf6a,pl,.5,-.75,z,.08).rotation.z=Math.PI/2;mesh(ball(r),0xf0433a,pl,1.3,-.75,z);mesh(ball(r),0x3fbf6a,pl,-.3,-.75,z)});
+ if(K)[-1,1].forEach(s=>{const r=mesh(cyl(.18,.18,1+K*.15),0xdde3ea,pl,-2,-.55,s*.6,.12);r.rotation.z=Math.PI/2;mesh(cone(.22,.5),0xf0433a,pl,-1.25+K*.08,-.55,s*.6).rotation.z=-Math.PI/2});
+ for(let i=0;i<Math.min(G,4);i++)mesh(cyl(.3,.3,.08),[0xffffff,0x2f7df6,0x3fbf6a,0xb45cff][i],pl,1.4-i*.75,.1,1-i*.03,.15).rotation.x=Math.PI/2;
+ prop=group(pl,M?3.25:2.85);const n=M>=5?4:M?3:2;
+ for(let i=0;i<n;i++){const b=group(prop);b.rotation.x=i*Math.PI*2/n;mesh(box(.1,1.5,.3),M?0x2b2f36:0x8a5a36,b,0,.75,0,.1)}
+ mesh(cone(.35,.8),0xffd23f,prop,.3,0,0,.08).rotation.z=-Math.PI/2;
+}
 function init(){
- R=new T.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio));
- sc=new T.Scene();sc.background=new T.Color(0x87c5f5);sc.fog=new T.Fog(0x87c5f5,90,330);
- cam=new T.PerspectiveCamera(60,1,.5,900);
- sc.add(new T.HemisphereLight(0xffffff,0x4a6b3a,.75));
- const sun=new T.DirectionalLight(0xfff0d0,.8);sun.position.set(-30,60,40);sc.add(sun);
- flag={ground:mesh(box(900,1,900),0x5cae45,null,0,-.5,0)};
- for(let i=0;i<20;i++)scroll(mesh(box(6,.1,.8),0xffffff,null,0,.05,0),i*15,300);
- for(let i=0;i<150;i++){const t=new T.Group(),k=.7+rnd(i)*1.1;
-  mesh(box(.6,2,.6),0x70492c,t,0,1,0);mesh(cone(2,4),0x2a7a3e,t,0,3.5,0);mesh(cone(1.5,3),0x379450,t,0,5.2,0);
-  t.scale.set(k,k,k);t.position.z=(i%2?1:-1)*(12+rnd(i+7)*90);scroll(t,rnd(i+3)*400,400)}
- for(let i=0;i<18;i++){const h=35+rnd(i+20)*55,m=new T.Group();
-  mesh(cone(h*.9,h,6),0x6f8bb0,m,0,h/2,0);mesh(cone(h*.27,h*.3,6),0xffffff,m,0,h*.86,0);
-  m.position.z=(i%2?1:-1)*(150+rnd(i)*80);scroll(m,i*40,720)}
- for(let i=0;i<30;i++){const c=new T.Group();
-  [[0,0,4],[4,-.5,3],[-4,-.5,2.8],[1,2,2.8]].forEach(a=>mesh(ball(a[2]),0xffffff,c,a[0],a[1],0));
-  c.position.set(0,25+rnd(i+2)*90,(rnd(i+4)-.5)*180);c.position.z+=c.position.z>0?15:-15;scroll(c,rnd(i+8)*500,500)}
- for(let i=1;i<=60;i++){const x=i*50;mesh(box(.5,4,.5),i%2?0xffffff:0xe4572e,null,x,2,-9);mesh(box(.5,4,.5),i%2?0xffffff:0xe4572e,null,x,2,9)}
- const ramp=mesh(box(24,.8,7),0x9a6538,null,-9,11,0);ramp.rotation.z=.95;
- for(let i=0;i<3;i++)mesh(box(1,6+i*6,6),0x6e4424,null,-14+i*5,3+i*3,0);
- flag.rec=new T.Group();sc.add(flag.rec);mesh(box(.4,9,.4),0xffffff,flag.rec,0,4.5,-6);mesh(box(3,2,.2),0xffd23f,flag.rec,1.5,8,-6);
- pl=new T.Group();sc.add(pl);
- mesh(ball(1),0xe4572e,pl).scale.set(3,.85,.85);
- mesh(ball(.7),0xbfeaff,pl,.6,.65,0).scale.set(1.3,.8,.8);
- wing=mesh(box(1.5,.18,6),0xffd23f,pl,.4,-.1,0);
- mesh(box(.9,.14,2.6),0xffd23f,pl,-2.5,.1,0);
- mesh(box(1,1.5,.16),0xc8401f,pl,-2.6,1,0).rotation.z=.35;
- motor=mesh(ball(.75),0x8b949e,pl,2.4,0,0);
- prop=new T.Group();prop.position.x=3.15;pl.add(prop);mesh(box(.12,2.6,.25),0x2b2f36,prop);mesh(ball(.28),0xffd23f,prop);
- flame=mesh(cone(.55,2.6),0xffa01a,pl,-4.1,0,0);flame.rotation.z=Math.PI/2;
- shadow=mesh(new T.CircleGeometry(2,16),0x2f5f27,null,0,.08,0);shadow.rotation.x=-Math.PI/2;
- for(let i=0;i<40;i++){const m=mesh(ball(.4),0xdddddd);m.visible=false;puffs.push({m,t:0})}
+ R=new T.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio));R.shadowMap.enabled=true;
+ grd=new T.DataTexture(new Uint8Array([120,120,120,190,190,190,255,255,255]),3,1,T.RGBFormat);grd.needsUpdate=true;
+ sc=new T.Scene();sc.background=new T.Color(0x63bdf7);sc.fog=new T.Fog(0x9fd8fb,110,380);
+ cam=new T.PerspectiveCamera(55,1,.5,900);
+ sc.add(new T.HemisphereLight(0xffffff,0x5d8a46,.6));
+ sun=new T.DirectionalLight(0xfff0cc,.75);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);const q=sun.shadow.camera;q.left=q.bottom=-45;q.right=q.top=45;q.far=250;sc.add(sun,sun.target);
+ ground=mesh(box(900,1,900),0x6fce45,null,0,-.5,0);ground.castShadow=false;ground.receiveShadow=true;
+ for(let i=0;i<60;i++){const m=mesh(cyl(4+rnd(i)*9,4+rnd(i)*9,.1),i%3?0x84da50:0xe8cf7d,null,0,.01+i*.001,(rnd(i+1)-.5)*130);m.receiveShadow=true;scroll(m,rnd(i+2)*400,400)}
+ for(let i=0;i<110;i++){const t=group(),k=.8+rnd(i),c=i%4?0x2fa24a:0x8ccf2e;
+  mesh(cyl(.35,.55,2.4),0x8a5a36,t,0,1.2,0);[[0,3.6,0,2],[1.2,3,.4,1.3],[-1.1,3.1,-.3,1.4],[.1,5,0,1.3]].forEach(a=>mesh(ball(a[3]),c,t,a[0],a[1],a[2],.06));
+  t.scale.set(k,k,k);t.position.z=(i%2?1:-1)*(13+rnd(i+7)*75);scroll(t,rnd(i+3)*400,400)}
+ for(let i=0;i<160;i++){const t=group();t.position.z=(rnd(i+11)-.5)*70;
+  if(i%8==0)mesh(new T.DodecahedronGeometry(.9),0x9aa7b5,t,0,.5,0,.08);
+  else{mesh(cyl(.05,.05,.6),0x2a7a3e,t,0,.3,0);mesh(ball(.28),[0xffffff,0xffd23f,0xff6fae][i%3],t,0,.7,0)}scroll(t,rnd(i+13)*200,200)}
+ for(let i=0;i<14;i++){const h=group(),z=(i%2?1:-1)*(22+rnd(i)*30);h.position.z=z;
+  mesh(box(5,3.5,4),[0xfff1d0,0xffb36b,0xa8d8ff][i%3],h,0,1.75,0,.05);const d=mesh(cone(4.2,2.6,4),0xd9473f,h,0,4.8,0,.06);d.rotation.y=Math.PI/4;
+  mesh(box(1,1.8,.2),0x6e4424,h,0,.9,z>0?-2.05:2.05);[-1.6,1.6].forEach(x=>mesh(box(.9,.9,.2),0x55c2ff,h,x,2,z>0?-2.05:2.05,.15));scroll(h,i*43,600)}
+ for(let i=0;i<18;i++){const h=40+rnd(i+20)*55,m=group();mesh(cone(h*.9,h,7),0x6a86c4,m,0,h/2,0);mesh(cone(h*.28,h*.31,7),0xffffff,m,0,h*.855,0);m.position.z=(i%2?1:-1)*(170+rnd(i)*90);scroll(m,i*42,756)}
+ for(let i=0;i<30;i++){const c=group();[[0,0,4],[4,-.5,3],[-4,-.5,2.8],[1,2,2.8]].forEach(a=>mesh(ball(a[2]),0xffffff,c,a[0],a[1],0).castShadow=false);
+  const z=(rnd(i+4)-.5)*180;c.position.set(0,30+rnd(i+2)*90,z+(z>0?22:-22));scroll(c,rnd(i+8)*500,500)}
+ for(let i=0;i<6;i++){const b=group(),c=[0xf0433a,0xffd23f,0xb45cff][i%3];mesh(ball(4),c,b,0,4,0,.04).scale.y=1.2;mesh(box(1.6,1.3,1.6),0x8a5a36,b,0,-2.5,0,.08);b.position.set(0,20+rnd(i)*45,(i%2?1:-1)*(30+rnd(i+3)*30));scroll(b,i*110,660)}
+ for(let i=1;i<=60;i++)[-9,9].forEach(z=>{mesh(cyl(.25,.25,4),0xffffff,null,i*50,2,z);mesh(box(.3,1.2,2),i%2?0x2f7df6:0xf0433a,null,i*50,3.6,z,.06)});
+ mesh(box(24,.8,7),0xb97a45,null,-9,9,0,.02).rotation.z=.93;
+ for(let i=0;i<4;i++)[-3,3].forEach(z=>mesh(box(.8,4+i*4.5,.8),0x7a4a28,null,-15+i*4.3,2+i*2.2,z,.08));
+ rec=group();mesh(cyl(.2,.2,10),0xffffff,rec,0,5,-6);mesh(box(3.5,2.2,.2),0xffd23f,rec,1.8,9,-6,.08);
+ for(let i=0;i<50;i++){const m=mesh(ball(.45),0xffffff);m.visible=false;m.castShadow=false;puffs.push({m,t:0})}
 }
 let W0=0,H0=0;
 function draw(){
  if(!R)return;
  const W=cv.clientWidth,H=cv.clientHeight;clock+=.016;
  if(W!==W0||H!==H0){W0=W;H0=H;R.setSize(W,H,false);cam.aspect=W/H||1;cam.updateProjectionMatrix()}
- const fly=mode=='fly',boost=fly&&in_.gas&&p.fuel>0,a=fly?p.a:mode=='end'?0:.55,y=p.y+(mode=='end'?1:0);
- flag.ground.position.x=p.x;
- loop3.forEach(q=>q.o.position.x=p.x-80+((q.x-p.x+80)%q.span+q.span)%q.span);
- flag.rec.visible=S.best>0;flag.rec.position.x=S.best;
- pl.position.set(p.x,y,0);pl.rotation.z=a;pl.rotation.x=fly?Math.sin(clock*2)*.06+(in_.up-in_.down)*.15:0;
- wing.scale.z=1+lv('fl')*.13;motor.visible=lv('mo')>0;
- prop.rotation.x+=lv('mo')?.9:.3;
- flame.visible=!!boost;flame.scale.y=.8+Math.random()*.5;
- shadow.position.x=p.x;const sh=Math.max(.3,1-p.y/90);shadow.scale.set(sh*1.5,sh,1);
- if(fly&&boost){const q=puffs[pi++%puffs.length];q.t=1;q.m.position.set(p.x-4*Math.cos(a),y-4*Math.sin(a),0)}
- puffs.forEach(q=>{q.t-=.03;q.m.visible=q.t>0;const s=.5+(1-q.t)*2;q.m.scale.set(s,s,s)});
- cam.position.set(p.x-11,y+5,13);cam.lookAt(p.x+7,y,0);
+ const s=['kat','fl','ru','mo','ta','ge'].map(lv).join();if(s!==sig){sig=s;build()}
+ const fly=mode=='fly',boost=fly&&in_.gas&&p.fuel>0,a=fly?p.a:mode=='aim'?.55:0,y=mode=='shop'?20.6:p.y+1.8;
+ ground.position.x=p.x;sun.position.set(p.x-25,y+55,35);sun.target.position.set(p.x,y,0);
+ move.forEach(q=>q.o.position.x=p.x-90+((q.x-p.x+90)%q.span+q.span)%q.span);
+ rec.visible=S.best>0;rec.position.x=S.best;
+ pl.position.set(p.x,y,0);pl.rotation.z=a;pl.rotation.x=fly?Math.sin(clock*2)*.06+(in_.up-in_.down)*.18:0;
+ prop.rotation.x+=fly?.8:.12;scarf.rotation.z=Math.sin(clock*14)*.2;
+ flames.forEach(f=>{f.visible=!!boost;f.scale.y=.7+Math.random()*.6});
+ if(fly){const q=puffs[pi++%puffs.length];q.t=boost?1:.45;q.m.position.set(p.x-4*Math.cos(a),y-4*Math.sin(a),0)}
+ puffs.forEach(q=>{q.t-=.025;q.m.visible=q.t>0&&mode!='shop';const k=.2+(1-q.t)*1.3;q.m.scale.set(k,k,k)});
+ if(mode=='shop'){const o=clock*.5;cam.position.set(Math.cos(o)*13,y+4,Math.sin(o)*13);cam.lookAt(0,y,0)}
+ else{cam.position.set(p.x-19,y+7,17);cam.lookAt(p.x+6,y,0)}
  R.render(sc,cam);
  let h='';
  if(fly)h=`📏 ${Math.round(p.x)} m   ⛰ ${Math.round(p.y)} m   💨 ${Math.round(p.v*3.6)} km/h`+(lv('mo')?`\n⛽ ${'▮'.repeat(Math.ceil(10*Math.max(0,p.fuel)/(2+1.2*lv('ta'))))}`:'');
