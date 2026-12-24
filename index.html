@@ -34,6 +34,28 @@ body.flying .wrap{flex:1;min-height:0}
 body.flying canvas{position:absolute;inset:0;height:100%}
 #gasbtn{position:absolute;left:18px;bottom:22px;width:96px;height:96px;border-radius:50%;background:#12161ccc;border:3px solid #e8a317;letter-spacing:.08em;touch-action:none;-webkit-touch-callout:none}
 #gasbtn:active{background:#e8a317;color:#161200}
+#title{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(160deg,#0b2a5b,#1f7ae0 55%,#ffb347)}
+#title h1{font-size:52px;font-weight:900;font-style:italic;letter-spacing:.04em;margin:0;text-shadow:0 6px 0 #0b1c3a}
+#mute{padding:2px 10px;font-size:12px}
+.zone{position:absolute;top:28%;left:0;right:0;text-align:center;font-size:30px;font-weight:800;text-shadow:0 3px 8px #000;pointer-events:none;animation:zin 2.2s both}
+.zone small{display:block;font-size:13px;letter-spacing:.3em;color:#ffd23f}
+@keyframes zin{0%{opacity:0;transform:translateX(60px)}15%,80%{opacity:1;transform:none}100%{opacity:0;transform:translateX(-60px)}}
+.flash{position:absolute;inset:0;background:#fff;pointer-events:none;animation:fl .7s both}
+@keyframes fl{from{opacity:.85}to{opacity:0}}
+body{background:linear-gradient(#2b1d6e,#14123a)}
+header{background:#1d1752;border-bottom:4px solid #ffcb2e;font-weight:900}
+.goal{font-size:24px;font-weight:900;font-style:italic;color:#ffcb2e;text-shadow:0 3px 0 #000}
+.row{background:linear-gradient(#4a3fc0,#31288a);border:3px solid #0d0a2b;border-radius:18px;margin-bottom:10px;padding:10px;box-shadow:0 5px 0 #0d0a2b;animation:pop .3s both}
+.row:nth-child(3n+2){background:linear-gradient(#1f8fd0,#14609a)}.row:nth-child(3n){background:linear-gradient(#c0459a,#87276c)}
+.row svg{background:#ffcb2e;stroke:#2b1d6e;stroke-width:2;width:28px;height:28px;padding:6px;border-radius:14px;transform:rotate(-5deg)}
+.row small{color:#ffffffcc}.row .bar{height:8px;border-radius:5px;background:#0d0a2b}.bar i{background:linear-gradient(90deg,#5ee05a,#ffe23a)}
+button{border:3px solid #0d0a2b;border-radius:14px;background:linear-gradient(#5ee05a,#24a63a);color:#fff;font-weight:900;box-shadow:0 4px 0 #0d0a2b;text-shadow:0 2px 0 #0007}
+button:active{transform:translateY(3px) scale(.97);box-shadow:none}
+.big{background:linear-gradient(#ffd93b,#ff7a00);color:#fff;font-size:22px;font-style:italic;border-color:#0d0a2b}
+.go{background:#14123a;margin:0 -14px;padding:8px 10px 2px}
+nav{display:flex;gap:4px;margin-top:10px}nav button{flex:1;padding:9px 0;font-size:11px;background:linear-gradient(#5a50c8,#31288a)}
+nav button.on{background:linear-gradient(#55d8ff,#1c7fd6);transform:translateY(-4px)}
+@keyframes pop{from{transform:scale(.92);opacity:0}}
 </style>
 </head>
 <body>
@@ -51,9 +73,11 @@ const U=[
 ['ta','Tank','Längerer Schub (braucht Motor)',90],
 ['ge','Sponsor','Mehr Geld pro Meter',120],
 ['ban','Werbebanner','+10 % Geld pro Meter je Stufe',200]];
-let S={money:0,best:0,flights:0,l:{}};
-try{Object.assign(S,JSON.parse(localStorage.getItem('weitflug'))||{})}catch(e){}
-const save=()=>{try{localStorage.setItem('weitflug',JSON.stringify(S))}catch(e){}};
+const DEF=()=>({money:0,best:0,flights:0,l:{}});
+let META={cur:1,n:1};try{Object.assign(META,JSON.parse(localStorage.getItem('weitflug-slots'))||{})}catch(e){}
+const slotKey=i=>i==1?'weitflug':'weitflug-'+i,read=i=>{try{return JSON.parse(localStorage.getItem(slotKey(i)))}catch(e){return null}};
+let S=Object.assign(DEF(),read(META.cur)||{});
+const save=()=>{try{localStorage.setItem(slotKey(META.cur),JSON.stringify(S));localStorage.setItem('weitflug-slots',JSON.stringify(META))}catch(e){}};
 const lv=k=>S.l[k]||0,E=k=>4*Math.log2(1+lv(k)/4),cost=u=>Math.round(u[3]*Math.pow(1.6,lv(u[0])));
 let mode='shop',p={x:0,y:20,v:0,a:.5,fuel:0},power=0,t=0,in_={up:0,down:0,gas:0},earned=0,maxH=0;
 
@@ -78,17 +102,43 @@ function skinList(){
   b.onclick=()=>{if(!own){S.money-=x[1];S.skins={...S.skins,[i]:1}}S.skin=i;save();const s=P.scrollTop;shop();P.scrollTop=s};
   d.append(b);$('list').append(d)});
 }
+function useSlot(i){save();const fresh=i>META.n;if(fresh)META.n=i;META.cur=i;S=Object.assign(DEF(),fresh?{}:read(i)||{});save();tab=0;shop()}
+// Titel, Einheit, Wert, Ziel je Stufe, Belohnung je Stufe
+const QUESTS=[['Weitflieger','Meter in einem Flug',()=>S.best,t=>200+t*300,300],['Münzjäger','Münzen in einem Flug',()=>S.maxC||0,t=>5+t*8,400],['Höhenrausch','Meter Höhe',()=>S.maxH||0,t=>40+t*40,250],['Vielflieger','Flüge insgesamt',()=>S.flights,t=>5+t*10,500],['Tüftler','Upgrade-Stufen',()=>Object.values(S.l).reduce((a,b)=>a+b,0),t=>5+t*15,600]];
+function card(icon,title,sub,label,off,fn,pct){
+ const d=document.createElement('div');d.className='row';
+ d.innerHTML=svg(icon)+`<div class="info">${title}<small>${sub}</small>${pct===undefined?'':`<div class="bar"><i style="width:${Math.min(100,pct)}%"></i></div>`}</div>`;
+ const b=document.createElement('button');b.style.width='96px';b.textContent=label;b.disabled=off;b.onclick=fn;d.append(b);$('list').append(d);
+}
+const again=()=>{save();const s=P.scrollTop;shop();P.scrollTop=s};
+const fmt=n=>n.toLocaleString('de-DE');
+function questList(){
+ S.q=S.q||{};QUESTS.forEach((q,i)=>{const t=S.q[i]||0,goal=q[3](t),v=q[2](),r=q[4]*(t+1);
+  card('M12 3l3 6 6 1-4.500 4 1 6-5.500-3-5.500 3 1-6L3 10l6-1z',`${q[0]} · Stufe ${t+1}`,`${fmt(Math.min(v,goal))} / ${fmt(goal)} ${q[1]}`,fmt(r)+' €',v<goal,()=>{S.money+=r;S.q[i]=t+1;again()},100*v/goal)});
+}
+function extraList(){
+ const today=new Date().toDateString(),gift=500+Math.round(S.best/2),spins=Math.floor(S.flights/3)-(S.spins||0);
+ card('M4 10h16v11H4zM3 7h18v3H3zM12 7v14M12 7C7 2 5 7 12 7c7 0 5-5 0 0','Tagesgeschenk',S.day==today?'Morgen gibt es das nächste':fmt(gift)+' € warten auf dich','Öffnen',S.day==today,()=>{S.day=today;S.money+=gift;tone(600,1200,.3,'triangle',.2);again()});
+ card('M12 3a9 9 0 100 18 9 9 0 000-18zM12 3v18M3 12h18M6 6l12 12M18 6L6 18','Glücksrad',`${spins} Drehs frei · alle 3 Flüge einer${S.won?' · zuletzt '+fmt(S.won)+' €':''}`,'Drehen',spins<1,()=>{S.spins=(S.spins||0)+1;S.won=[100,250,500,500,1000,1000,2500,10000][Math.random()*8|0];S.money+=S.won;tone(300,1400,.5,'square',.15);again()});
+ card('M4 20V10M10 20V4M16 20v-7M22 20H2','Statistik',`${S.flights} Flüge · Rekord ${fmt(S.best)} m · ${fmt(S.maxH||0)} m Höhe`,'Spielstand '+META.cur,true);
+ for(let i=1;i<=META.n;i++){const x=i==META.cur?S:read(i)||DEF();
+  card('M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7','Spielstand '+i,`${fmt(x.money)} € · Rekord ${fmt(x.best)} m`,i==META.cur?'Aktiv':'Laden',i==META.cur,()=>useSlot(i))}
+ card('M12 5v14M5 12h14','Neu anfangen','Alte Spielstände bleiben erhalten','Neues Spiel',false,()=>useSlot(META.n+1));
+}
+function upgrades(){
+ U.forEach(u=>{const k=u[0],n=lv(k),d=document.createElement('div');d.className='row';
+  d.innerHTML=svg(IC[k])+`<div class="info">${u[1]}<small>Stufe ${fmt(n)}</small><div class="bar"><i style="width:${n/100}%"></i></div></div>`;
+  [1,10,100].forEach(q=>{const m=Math.min(q,10000-n);let c=0;for(let i=0;i<m;i++)c+=Math.round(u[3]*Math.pow(1+(n+i)*.25,1.2));
+   const b=document.createElement('button');b.innerHTML=m?`+${m}<br>${c} €`:'Max';b.disabled=!m||S.money<c||(k=='ta'&&!lv('mo'));
+   b.onclick=()=>{S.money-=c;S.l[k]=n+m;tone(500,900,.12,'triangle',.2);again()};d.append(b)});
+  $('list').append(d)});
+}
 function shop(){
  mode='shop';space=false;p={x:0,y:20,v:0,a:.5,fuel:0};hud();
- P.innerHTML=`<div style="display:flex;gap:8px;padding-top:8px"><button id="t0" style="flex:1">Flugzeug</button><button id="t1" style="flex:1">Maps</button><button id="t2" style="flex:1">Skins</button></div><div class="goal">Ziel: 2000 m<div class="bar"><i style="width:${Math.min(100,S.best/20)}%"></i></div></div><div id="list"></div><div class="go"><button class="big" id="go">Flug starten</button></div>`;
- $('t'+tab).style.borderColor='#e8a317';[0,1,2].forEach(i=>$('t'+i).onclick=()=>{tab=i;shop()});
- if(tab==1)mapList();else if(tab==2)skinList();else U.forEach(u=>{const k=u[0],n=lv(k),d=document.createElement('div');d.className='row';
-  d.innerHTML=svg(IC[k])+`<div class="info">${u[1]}<small>Stufe ${n} / 10.000</small><div class="bar"><i style="width:${n/100}%"></i></div></div>`;
-  [1,10,100].forEach(q=>{const m=Math.min(q,10000-n);let c=0;for(let i=0;i<m;i++)c+=Math.round(u[3]*Math.pow(1+(n+i)*.25,1.2));
-   const b=document.createElement('button');b.innerHTML=m?`+${m}<br>${c} €`:'Max';
-   b.disabled=!m||S.money<c||(k=='ta'&&!lv('mo'));
-   b.onclick=()=>{S.money-=c;S.l[k]=n+m;save();const s=P.scrollTop;shop();P.scrollTop=s};d.append(b)});
-  $('list').append(d)});
+ const N=['Werkstatt','Maps','Skins','Aufgaben','Extras'];
+ P.innerHTML=`<div class="goal">${N[tab]}</div><div id="list"></div><div class="go"><button class="big" id="go">ABHEBEN</button><nav>${N.map((n,i)=>`<button id="t${i}" class="${i==tab?'on':''}">${n}</button>`).join('')}</nav></div>`;
+ N.forEach((n,i)=>$('t'+i).onclick=()=>{tab=i;P.scrollTop=0;shop()});
+ [upgrades,mapList,skinList,questList,extraList][tab]();
  $('go').onclick=aim;
 }
 let ang=.55,ft=0,rail,cart,bands=[],legs=[],dots=[];
@@ -142,7 +192,7 @@ function end(){
  mode='end';document.body.classList.remove('flying');const gb=$('gasbtn');if(gb)gb.remove();in_={up:0,down:0,gas:0};const d=Math.round(p.x),rec=d>S.best;
  earned=Math.round(20+d*.5*(1+.15*lv('ge'))*(1+.1*lv('ban'))*MAPS[S.map||0][2])+got.size*coinValue();
  const goal=d>=2000&&S.best<2000;
- S.money+=earned;S.best=Math.max(S.best,d);S.flights++;save();hud();
+ S.money+=earned;S.best=Math.max(S.best,d);S.flights++;S.maxC=Math.max(S.maxC||0,got.size);S.maxH=Math.max(S.maxH||0,Math.round(maxH));save();hud();
  P.innerHTML=`<div class="res">${rec?'Neuer Rekord':'Flug beendet'}<h2>${d} m</h2><p>+ ${earned} €</p><div>${got.size} Münzen: ${got.size*coinValue()} €</div><div style="color:#8d99a8">Höhe ${Math.round(maxH)} m · Flug ${S.flights}</div><br><button class="big" id="ok">Zum Hangar</button></div>`;
  $('ok').onclick=shop;
 }
@@ -209,15 +259,50 @@ function special(t,col){
  prop=group(pl);scarf=group(pl);
 }
 SKINS.push(['Papierflieger',3000,0xffffff,'paper'],['Santas Schlitten',50000,0xc8202a,'sled'],['Biene',90000,0xffd21a,'bee'],['Fliegender Teppich',220000,0xb02a5a,'rug'],['Hexenbesen',450000,0x8a5a36,'broom'],['Hai',900000,0x6a7f99,'shark'],['Drache',2000000,0x2f9e4a,'drake'],['Phönix',5000000,0xff6a1a,'phoenix']);
+let fans=[],camK=1,orbit=18;
+function panel(pts,col,par,d){const s=new T.Shape();s.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)s.lineTo(pts[i],pts[i+1]);
+ return mesh(new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelSize:.06,bevelThickness:.05,bevelSegments:2}),col,par)}
+function turbofan(x,y,z,r){
+ const c=(a,b,h,col,px)=>{const m=mesh(new T.CylinderGeometry(a,b,h,20),col,pl,px,y,z);m.rotation.z=-Math.PI/2;return m};
+ c(r,r*.75,r*3,0xdfe4ea,x);c(r*.86,r*.86,.12,0x1a2028,x+r*1.5);c(r*.3,r*.55,r*.8,0x59616b,x-r*1.8);
+ mesh(new T.TorusGeometry(r*.93,r*.12,8,24),0x8b949e,pl,x+r*1.52,y,z).rotation.y=Math.PI/2;
+ const f=group(pl,x+r*1.62,y,z);for(let i=0;i<4;i++){const b=group(f);b.rotation.x=i*.785;mesh(box(.06,r*1.6,r*.16),0x9aa5b1,b)}
+ mesh(new T.ConeGeometry(r*.25,r*.6,12),0xffffff,f,r*.2,0,0).rotation.z=-Math.PI/2;fans.push(f);
+ mesh(box(r*1.6,r*1.1,.14),0xc3c9d0,pl,x-r*.2,y+r,z);
+}
+function airliner(C,sk){
+ sc.remove(pl);pl=group();flames=[];
+ const R=.9+C*.07,L=7+C*1.8,half=L/2,white=sk[2]||0xf4f6fa,acc=sk[4]||(sk[2]?0xffffff:0x1f6fd0),n=C>=5?3:C>=3?2:1,W2=4+C*.9;
+ extras();pl.children.forEach(o=>o.position.x-=half-2.5);
+ const body=mesh(new T.LatheGeometry([[.05,-half],[R*.35,-half+R],[R*.82,-half+2.4*R],[R,-half+3.6*R],[R,half-2*R],[R*.86,half-R],[R*.5,half-.3*R],[.02,half]].map(v=>new T.Vector2(v[0],v[1])),28),white,pl);
+ body.rotation.z=-Math.PI/2;body.material.flatShading=false;
+ const deck=(x,y,len)=>{const h=mesh(new T.SphereGeometry(1,24,16),white,pl,x,y,0);h.scale.set(len,R*.55,R*.75);h.material.flatShading=false};
+ if(C>=4){deck(half-3.6*R,R*.68,L*.24);for(let x=half-3.6*R-L*.14;x<half-3.6*R+L*.14;x+=.55)[-1,1].forEach(s=>mesh(box(.28,.26,.06),0x2b5f8a,pl,x,R*.95,s*R*.68))}
+ let i=0;for(let x=-half+3.8*R;x<half-2.3*R;x+=.6,i++)[-1,1].forEach(s=>{mesh(box(.32,.4,.06),0x8fdcff,pl,x,R*.22,s*R*.99);
+  if(i%2==0)mesh(new T.SphereGeometry(.11,8,6),[0xffcf9e,0xc68a5a,0x8a5a3a][i%3],pl,x,R*.18,s*(R*.99+.04))});
+ [-1,1].forEach(s=>{mesh(box(L-5.4*R,.16,.05),acc,pl,-.1*R,-R*.18,s*R*1.005);
+  [half-2.2*R,-half+3.4*R].forEach(x=>mesh(box(.42,.8,.05),0xc3c9d0,pl,x,0,s*R*.99));
+  mesh(box(.5,.3,.45),0x14283c,pl,half-.95*R,R*.45,s*R*.42).rotation.y=s*.5;
+  const w=panel([1.6,0,-1.4,0,-3.2,s*W2,-2.3,s*W2],C>=2?0xd5dbe3:white,pl,.14);w.rotation.x=Math.PI/2;w.position.set(0,-R*.35,s*R*.7);
+  if(C>=2)mesh(box(.8,.9,.1),acc,pl,-2.9,-R*.35+.4,s*(W2+R*.7)).rotation.z=.4;
+  for(let j=0;j<n;j++){const z=s*(R+.9+j*(W2-1.6)/n),t=Math.abs(z)/W2;turbofan(.7-t*2.6,-R*.35-.65,z,.42+C*.015)}
+  const h=panel([.6,0,-.8,0,-1.7,s*(1.8+C*.3),-1.2,s*(1.8+C*.3)],white,pl,.1);h.rotation.x=Math.PI/2;h.position.set(-half+1.8*R,R*.15,s*R*.3);
+  mesh(new T.SphereGeometry(.12,8,6),s>0?0x2aff5a:0xff2a2a,pl,-2.7,-R*.35,s*(W2+R*.7))});
+ const H=1.6+C*.28;panel([1.1,0,-1.2,0,-2,H,-.9,H],acc,pl,.14).position.set(-half+2*R,R*.6,-.07);
+ prop=group(pl);scarf=group(pl);
+}
 function finish(){
+
  const total=['kat','fl','ru','mo','ta','ge','ban'].reduce((s,k)=>s+lv(k),0),sk=SKINS[S.skin||0];
  grow=1+Math.min(1.5,Math.log2(1+total/25)*.22);
- const C=Math.min(10,Math.floor(Math.log2(1+total/12)*1.5));
- if(!sk[3]&&C){const L=C*1.1;
-  pl.children.forEach(o=>{if(o.position.x<-1.5)o.position.x-=L});
-  mesh(cyl(1.08,1.08,L+1),0xf2f4f8,pl,-1.3-L/2,0,0).rotation.z=Math.PI/2;
-  for(let i=0;i<C;i++)[-1,1].forEach(s=>{const x=-1.5-i*1.1;mesh(box(.75,.65,.1),0x7fd0ff,pl,x,.2,s*1.05);mesh(new T.SphereGeometry(.22,8,6),[0xffcf9e,0xc68a5a,0x8a5a3a][(i+s+3)%3],pl,x,.14,s*1.13);mesh(box(.36,.22,.12),[0xe8332a,0x2f7df6,0x3fbf6a][i%3],pl,x,-.08,s*1.13)});
-  for(let i=0;i<Math.min(3,Math.floor(C/3));i++)[-1,1].forEach(s=>mesh(cyl(.45,.55,1.8),0x8b949e,pl,.8,-.6,s*(2+i*1.4)).rotation.z=Math.PI/2)}
+ const C=total<15?0:Math.min(6,1+Math.floor(Math.log2(total/15)));
+ camK=Math.sqrt(grow);orbit=9+9*grow;
+ if(!sk[3]&&C){airliner(C,sk);grow=1.15;camK=1.1+C*.14;orbit=11+(7+C*1.8)*1.25}
+ if(sk[3]=='jet'&&C){
+  for(let i=0;i<Math.min(3,Math.ceil(C/2));i++)[-1,1].forEach(s=>{const z=s*(1.7+i*1.15),x=-1.3-i*.35,y=i==2?.55:-.55;
+   mesh(cyl(.42,.5,2.6),0x8e99a6,pl,x,y,z).rotation.z=-Math.PI/2;mesh(cyl(.3,.3,.15),0x14181f,pl,x+1.35,y,z).rotation.z=-Math.PI/2;mesh(cyl(.34,.44,.5),0x3a414c,pl,x-1.5,y,z).rotation.z=-Math.PI/2;fire(x-1.8,y,z,.55)});
+  if(C>=2)[-1,1].forEach(s=>{const w=panel([.7,0,-.5,0,-.9,s*1.6,-.5,s*1.6],0x8e99a6,pl,.08);w.rotation.x=Math.PI/2;w.position.set(2.3,.1,s*.6)});
+  camK+=C*.06;orbit+=C}
  pl.scale.set(grow,grow,grow);
  if(rx)rail.remove(rx);rx=group(rail);
  const K=lv('kat')?Math.min(6,Math.ceil(E('kat')/4)):0;
@@ -225,7 +310,7 @@ function finish(){
  if(K>=2)[-2.3,2.3].forEach(z=>mesh(box(17,.25,.25),0xf2bc2c,rx,-8.5,-.5,z));
  if(K>=4)for(let i=0;i<K-2;i++){const r=mesh(new T.TorusGeometry(3.2*grow,.2+K*.03,8,28),0x4ab8ff,rx,3-i*4,2,0);r.rotation.y=Math.PI/2;r.material.emissive.setHex(K>=6?0xd05aff:0x1a5a9a)}
 }
-function build(){flaps=[];fxc=0;flames=[];buildCore();finish()}
+function build(){flaps=[];fans=[];fxc=0;flames=[];buildCore();finish()}
 function buildCore(){
  if(pl)sc.remove(pl);pl=group();flames=[];
  const F=Math.min(10,E('fl')),B=E('ru'),M=Math.ceil(E('mo')),K=Math.min(10,E('kat')),N=Math.ceil(E('ta')),G=E('ge');
@@ -271,6 +356,8 @@ const MAPS=[
 ['Weltall',7000000,13,'#000006','#0c0c34','#3a1c6a',0x4a4a66,0x32324a,0x5a5a80,0x9ad0ff,'crystal',0x66f0ff,0xc07aff,0xc0d0ff,1]];
 let W,hemi,sun2;
 function world(n){
+ curW=n;if(W)W.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});
+ if(sc.background&&sc.background.dispose)sc.background.dispose();
  const [,,,c1,c2,c3,gc,pc,mc,cap,deko,a,b,sl,si]=MAPS[n];
  if(W)sc.remove(W);W=group();move=[];
  const k=document.createElement('canvas');k.width=2;k.height=256;const x=k.getContext('2d'),q=x.createLinearGradient(0,0,0,256);[[0,c1],[.32,c2],[.52,c3],[1,c3]].forEach(v=>q.addColorStop(v[0],v[1]));x.fillStyle=q;x.fillRect(0,0,2,256);
@@ -349,6 +436,32 @@ function spaceView(){
  stars.position.set(p.x,100,0);
  cam.position.set(p.x+20,101,cam.aspect<1?110:65);cam.lookAt(p.x+20,101,0);
 }
+let curW=0,lastCoins=0,lastMode='',ac=null,eng,engGain;
+function audio(){
+ const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+ if(!ac){ac=new A();eng=ac.createOscillator();engGain=ac.createGain();const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=420;eng.type='sawtooth';eng.frequency.value=70;engGain.gain.value=0;eng.connect(f);f.connect(engGain);engGain.connect(ac.destination);eng.start()}
+ if(ac.state!='running')ac.resume();
+}
+function tone(a,b,len,type,vol){
+ if(!ac||S.mute)return;const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+len);v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+len);
+}
+function banner(title,sub){
+ const d=document.createElement('div');d.className='zone';d.innerHTML=`<small>${sub}</small>${title}`;cv.parentElement.appendChild(d);setTimeout(()=>d.remove(),2200);
+}
+function events(){
+ const z=mode=='fly'||mode=='end'?Math.floor(Math.max(0,p.x)/400):0,n=((S.map||0)+z)%MAPS.length;
+ if(n!==curW){world(n);if(mode=='fly'){const f=document.createElement('div');f.className='flash';cv.parentElement.appendChild(f);setTimeout(()=>f.remove(),700);banner(MAPS[n][0],'ZONE '+(z+1));tone(440,880,.35,'triangle',.2)}}
+ if(got.size>lastCoins)tone(990,1500,.12,'sine',.2);lastCoins=got.size;
+ if(mode!==lastMode){if(mode=='fly')tone(150,700,.5,'sawtooth',.15);if(mode=='end')tone(220,50,.4,'square',.2);lastMode=mode}
+ if(ac){const on=mode=='fly'&&in_.gas&&p.fuel>0&&!S.mute;engGain.gain.value=on?.09:0;if(on)eng.frequency.value=70+p.v*.6}
+}
+function title(){
+ const d=document.createElement('div');d.id='title';
+ d.innerHTML='<h1>WEITFLUG</h1><p>Starten · Sammeln · Ausbauen</p><button class="big" style="width:220px">SPIELEN</button><p style="font-size:12px">Alle 400 m wartet eine neue Zone</p>';
+ d.onclick=()=>{audio();d.remove()};document.body.appendChild(d);
+ const m=document.createElement('button');m.id='mute';const show=()=>m.textContent=S.mute?'Ton aus':'Ton an';show();
+ m.onclick=()=>{S.mute=!S.mute;save();show();audio()};document.querySelector('header').insertBefore(m,$('best'));
+}
 function init(){
  R=new T.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio));R.shadowMap.enabled=true;
  grd=new T.DataTexture(new Uint8Array([120,120,120,190,190,190,255,255,255]),3,1,T.RGBFormat);grd.needsUpdate=true;
@@ -392,6 +505,7 @@ function draw(){
  if(boost)prop.rotation.x+=.9;else if(!lv('mo'))prop.rotation.x+=fly?.3:0;scarf.rotation.z=Math.sin(clock*14)*.2;
  flames.forEach(f=>{f.visible=!!boost;f.scale.y=.7+Math.random()*.6});
  if(fly&&fxc){const q=puffs[pi++%puffs.length];q.t=boost?1:.5;q.m.material.color.setHex(fxc);q.m.material.emissive.setHex(fxc);q.m.position.set(p.x-4*grow*Math.cos(a),y-4*grow*Math.sin(a)+Math.sin(pi)*.4,Math.cos(pi*2)*.6)}
+ if(boost)fans.forEach(f=>f.rotation.x+=.7);
  flaps.forEach(w=>w.g.rotation.x=-w.s*(.15+Math.sin(clock*(boost?18:9))*.45));
  puffs.forEach(q=>{q.t-=.025;q.m.visible=q.t>0&&mode!='shop';const k=.2+(1-q.t)*1.3;q.m.scale.set(k,k,k)});
  const aiming=mode=='aim';
@@ -401,12 +515,12 @@ function draw(){
  bands.forEach(b=>{b.visible=aiming;const x1=Math.cos(ang),y1=20.8+Math.sin(ang),dx=x1-cx,dy=y1-cy;b.position.x=(x1+cx)/2;b.position.y=(y1+cy)/2;b.scale.x=Math.hypot(dx,dy);b.rotation.z=Math.atan2(dy,dx)});
  dots.forEach(d=>d.visible=false);
  if(aiming&&power>.15){const keep=p;p={...keep};for(let i=0;i<22;i++){for(let j=0;j<4;j++)if(p.y>3)step(1/30);dots[i].position.set(p.x,p.y+1.8,0);dots[i].visible=p.x>1}p=keep}
- if(mode=='shop'){const o=clock*.5;cam.position.set(Math.cos(o)*(9+9*grow),y+4*grow,Math.sin(o)*(9+9*grow));cam.lookAt(0,y,0)}
+ if(mode=='shop'){const o=clock*.5;cam.position.set(Math.cos(o)*orbit,y+orbit*.25,Math.sin(o)*orbit);cam.lookAt(0,y,0)}
  else if(aiming){cam.position.set(2,27,40);cam.lookAt(6,22,0)}
- else{ft+=.016;let k=Math.max(0,Math.min(1,(ft-.25)/.5));k=k*k*(3-2*k);const m=(a,b)=>a+(b-a)*k;cam.position.set(p.x+m(0,(cam.aspect<1?-34:-24)*Math.sqrt(grow)),y+m(3,cam.aspect<1?10:7.5),m(32,0));cam.lookAt(p.x+m(3,12),y,0)}
+ else{ft+=.016;let k=Math.max(0,Math.min(1,(ft-.25)/.5));k=k*k*(3-2*k);const m=(a,b)=>a+(b-a)*k;cam.position.set(p.x+m(0,(cam.aspect<1?-34:-24)*camK),y+m(3,(cam.aspect<1?10:7.5)*camK),m(32*camK,0));cam.lookAt(p.x+m(3,12),y,0)}
  sunball.position.set(p.x+330,cam.position.y+12,-90);
  const fov=55+(fly?Math.min(16,p.v*.14):0);cam.fov+=(fov-cam.fov)*.08;cam.updateProjectionMatrix();
- drawCoins();R.render(sc,cam);
+ events();drawCoins();R.render(sc,cam);
  let h='';
  if(fly){h=`<span>${Math.round(p.x)} m</span><span>Höhe ${Math.round(p.y)} m</span><span style="color:#e6bd55">Münzen ${got.size}</span><span>${Math.round(p.v*3.6)} km/h</span>`;if(lv('mo'))h+=`<span>Tank ${Math.round(100*Math.max(0,p.fuel)/(2+1.2*E('ta')))} %</span>`}
  if(aiming)h=`<span>Kraft ${Math.round(power*100)} %</span><span>Winkel ${Math.round(ang*57.3)}°</span>`;
@@ -420,7 +534,7 @@ function loop(ms){
  draw();requestAnimationFrame(loop);
 }
 try{init()}catch(e){R=null;$('hud').textContent='3D konnte nicht laden. Bitte mit Internet neu laden.'}
-shop();requestAnimationFrame(loop);
+shop();title();requestAnimationFrame(loop);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 </script>
 </body>
