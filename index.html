@@ -56,6 +56,7 @@ button:active{transform:translateY(3px) scale(.97);box-shadow:none}
 nav{display:flex;gap:4px;margin-top:10px}nav button{flex:1;padding:9px 0;font-size:11px;background:linear-gradient(#5a50c8,#31288a)}
 nav button.on{background:linear-gradient(#55d8ff,#1c7fd6);transform:translateY(-4px)}
 @keyframes pop{from{transform:scale(.92);opacity:0}}
+#apbtn{position:absolute;right:16px;bottom:24px;padding:14px;touch-action:none}
 </style>
 </head>
 <body>
@@ -126,6 +127,7 @@ function extraList(){
  card('M12 5v14M5 12h14','Neu anfangen','Alte Spielstände bleiben erhalten','Neues Spiel',false,()=>useSlot(META.n+1));
 }
 function upgrades(){
+ card('M12 2a10 10 0 100 20 10 10 0 000-20zM2 12h7M15 12h7M12 15v7M9 12a3 3 0 106 0 3 3 0 00-6 0','Autopilot','Lenkt und gibt Gas von allein',S.ap?'Gekauft':'5.000 €',S.ap||S.money<5000,()=>{S.money-=5000;S.ap=true;S.apOn=true;again()});
  U.forEach(u=>{const k=u[0],n=lv(k),d=document.createElement('div');d.className='row';
   d.innerHTML=svg(IC[k])+`<div class="info">${u[1]}<small>Stufe ${fmt(n)}</small><div class="bar"><i style="width:${n/100}%"></i></div></div>`;
   [1,10,100].forEach(q=>{const m=Math.min(q,10000-n);let c=0;for(let i=0;i<m;i++)c+=Math.round(u[3]*Math.pow(1+(n+i)*.25,1.2));
@@ -158,7 +160,9 @@ function launch(){
  in_={up:0,down:0,gas:0};
  flightUI();
 }
-function flightUI(){document.body.classList.add('flying');P.innerHTML='';
+function flightUI(){
+ if(S.ap){const b=document.createElement('button');b.id='apbtn';const show=()=>{b.textContent=S.apOn?'Autopilot AN':'Autopilot AUS';b.style.background=S.apOn?'linear-gradient(#55d8ff,#1c7fd6)':'#2a2750'};show();
+  b.onpointerdown=e=>{e.preventDefault();S.apOn=!S.apOn;in_={up:0,down:0,gas:0};save();show()};cv.parentElement.appendChild(b)}document.body.classList.add('flying');P.innerHTML='';
  const gas=document.createElement('button');gas.id='gasbtn';gas.textContent=lv('mo')?'GAS':'Kein Motor';gas.disabled=!lv('mo');
  cv.parentElement.appendChild(gas);
  gas.onpointerdown=e=>{e.preventDefault();gas.setPointerCapture(e.pointerId);in_.gas=1};
@@ -173,7 +177,17 @@ const keys={ArrowUp:'up',ArrowDown:'down',' ':'gas'};
 onkeydown=e=>{const k=keys[e.key];if(k&&mode=='fly'){in_[k]=1;e.preventDefault()}};
 onkeyup=e=>{const k=keys[e.key];if(k)in_[k]=0};
 
+let apT=0;
+function pilot(dt){
+ apT+=dt;const stall=18*Math.pow(.92,E('fl')),k=Math.max(0,Math.ceil((p.x-30)/14));
+ let want=Math.max(-.2,Math.min(.25,(coinY(k)-p.y)*.025));
+ if(p.v<stall*1.15)want=p.y>8?-.25:-.05;
+ if(p.y<10&&p.v>stall)want=.2;
+ in_.up=p.a<want-.04?1:0;in_.down=p.a>want+.04?1:0;
+ in_.gas=lv('mo')&&p.fuel>0&&(p.y<16||p.v<stall*1.2||apT%4<.7)?1:0;
+}
 function step(dt){
+ if(S.ap&&S.apOn&&mode=='fly')pilot(dt);
  if(space)return spaceStep(dt);
  const stall=18*Math.pow(.92,E('fl')),drag=.006*Math.pow(.86,E('ru'));
  if(in_.up)p.a+=1.3*dt;else if(in_.down)p.a-=1.3*dt;else p.a+=(-.08-p.a)*.5*dt;
@@ -189,7 +203,7 @@ function step(dt){
  if(p.y<=0){p.y=0;end()}
 }
 function end(){
- mode='end';document.body.classList.remove('flying');const gb=$('gasbtn');if(gb)gb.remove();in_={up:0,down:0,gas:0};const d=Math.round(p.x),rec=d>S.best;
+ mode='end';document.body.classList.remove('flying');const gb=$('gasbtn');if(gb)gb.remove();const ab=$('apbtn');if(ab)ab.remove();in_={up:0,down:0,gas:0};const d=Math.round(p.x),rec=d>S.best;
  earned=Math.round(20+d*.5*(1+.15*lv('ge'))*(1+.1*lv('ban'))*MAPS[S.map||0][2])+got.size*coinValue();
  const goal=d>=2000&&S.best<2000;
  S.money+=earned;S.best=Math.max(S.best,d);S.flights++;S.maxC=Math.max(S.maxC||0,got.size);S.maxH=Math.max(S.maxH||0,Math.round(maxH));save();hud();
@@ -409,7 +423,7 @@ function spaceStep(dt){
  for(let k=Math.max(0,Math.floor((p.x-80)/15));astX(k)<p.x+8;k++)if(Math.hypot(p.x-astX(k),p.y-astY(k))<astR(k)+1.4)return spaceEnd();
 }
 function spaceEnd(){
- mode='end';document.body.classList.remove('flying');const gb=$('gasbtn');if(gb)gb.remove();in_={up:0,down:0,gas:0};
+ mode='end';document.body.classList.remove('flying');const gb=$('gasbtn');if(gb)gb.remove();const ab=$('apbtn');if(ab)ab.remove();in_={up:0,down:0,gas:0};
  const d=Math.round(p.x),rec=d>(S.bestSpace||0),m=coinValue()/8,money=Math.round(20+d*.5*m),c=got.size*coinValue();
  S.money+=money+c;if(rec)S.bestSpace=d;save();hud();
  P.innerHTML=`<div class="res">${rec?'Neuer Weltraum-Rekord':'Getroffen!'}<h2>${d} m</h2><p>+ ${money+c} €</p><div>${got.size} Münzen: ${c} €</div><br><button class="big" id="ok">Zum Hangar</button></div>`;
